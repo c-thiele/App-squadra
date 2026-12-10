@@ -248,7 +248,7 @@ label.f{display:flex;flex-direction:column;gap:5px;font-size:11px;font-weight:70
 
     <div class="card">
       <h2>Dati partita</h2>
-      <select class="pickp" id="selP" hidden></select>
+      <select class="pickp selP" hidden></select>
       <div class="grid">
         <label class="f">Incontro<input id="in_match"></label>
         <label class="f">Data<input id="in_data"></label>
@@ -324,6 +324,8 @@ label.f{display:flex;flex-direction:column;gap:5px;font-size:11px;font-weight:70
 
   <!-- PIAZZATI -->
   <section class="panel" id="pSet">
+    <select class="pickp selP" hidden></select>
+    <p class="hint" id="spMatch" style="margin:-4px 0 10px"></p>
     <p class="hint" style="margin:0 0 10px">Scegli i giocatori per ogni posizione: in cima all'elenco trovi i convocati con il numero di maglia. Il foglio da stampare è nella scheda <b>Foglio → Calci piazzati</b>.</p>
     <div id="spList"></div>
 
@@ -501,6 +503,7 @@ function renderHeader(){
   $('#sMatch').textContent = h.match;
   $('#sMotto').textContent = h.motto;
   $('#appSub').textContent = h.match;
+  $('#spMatch').textContent = [h.match, h.data, h.ora, h.campo].filter(Boolean).join(' · ') || 'Nessuna partita scelta: i dati si modificano nella scheda Partita.';
   renderSpSheet();
 }
 function renderTable(){
@@ -595,9 +598,10 @@ function fromConvocazione(){
 }
 // Dati della partita dal calendario.
 function fillPartite(){
-  const sel = $('#selP'); if (!PS.length) return;
+  if (!PS.length) return;
   const t = new Date().toISOString().slice(0, 10);
   const list = PS.filter(p => !p.data || p.data >= t).concat(PS.filter(p => p.data && p.data < t).reverse());
+  document.querySelectorAll('.selP').forEach(sel => {
   sel.innerHTML = '';
   sel.appendChild(new Option('Prendi i dati da una partita in calendario…', ''));
   list.forEach(p => sel.appendChild(new Option(`${p.data ? p.data.split('-').reverse().join('/') : 'data da definire'} · ${p.casa_trasferta === 'TRASFERTA' ? 'in trasferta' : 'in casa'} con ${p.avversario || '?'}`, p.id)));
@@ -609,8 +613,9 @@ function fillPartite(){
     $('#in_data').value = p.data ? new Date(p.data + 'T12:00').toLocaleDateString('it-IT', { day:'numeric', month:'long', year:'numeric' }) : '';
     $('#in_ora').value = p.ora ? 'Ore ' + String(p.ora).slice(0, 5).replace(':', '.') : '';
     $('#in_campo').value = p.luogo || '';
-    saveHeader(); toast('Dati della partita inseriti');
+    saveHeader(); toast('Dati della partita inseriti: puoi correggerli nella scheda Partita');
   };
+  });
 }
 // Copia i dati della vecchia app Rapporto di gara (stesso dispositivo) in questa.
 function recoverOld(){

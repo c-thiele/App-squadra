@@ -257,6 +257,7 @@ label.f{display:flex;flex-direction:column;gap:5px;font-size:11px;font-weight:70
         <label class="f">Data<input id="m_date" type="date"></label>
         <label class="f">Ora inizio<input id="m_time" type="time"></label>
         <label class="f">Campo / Luogo<input id="m_place" autocomplete="off"></label>
+        <label class="f">Giornata<input id="m_day" autocomplete="off" placeholder="Es. Giornata 12"></label>
       </div>
     </div>
 
@@ -282,11 +283,12 @@ label.f{display:flex;flex-direction:column;gap:5px;font-size:11px;font-weight:70
           </div>
         </div>
       </div>
-      <p class="hint">Se un logo manca, sul foglio resta un riquadro vuoto: puoi disegnarlo o scriverci a mano.</p>
+      <p class="hint">Gli stessi loghi compaiono su convocazione, rapporto e piazzati. Se un logo manca, sul foglio resta un riquadro vuoto.</p>
     </div>
 
     <div class="card">
       <h2>Società</h2>
+      <p class="hint" style="margin:0 0 10px">Nome, stemma e motto sono gli stessi anche sul foglio convocazioni.</p>
       <div class="grid">
         <label class="f">Nome squadra / società<input id="in_teamName"></label>
         <label class="f">Motto piè di pagina<input id="in_motto"></label>
@@ -477,7 +479,12 @@ function cleanRoster(arr){
 }
 
 /* ---------- caricamento / salvataggio ---------- */
-function getHeader(){ const h = {}; FIELDS.forEach(f => h[f] = $('#in_'+f).value); return Object.assign(h, matchInfo()); }
+function getHeader(){
+  const c = conv();
+  return Object.assign({ teamName:(String(c.teamOwnName || '').trim() || DEF_HEADER.teamName).toUpperCase(),
+                         motto:String(c.motto || '').trim() || DEF_HEADER.motto }, matchInfo());
+}
+const ownLogo = () => conv().ownLogo || STEMMA;
 
 /* ---------- dati della partita: in comune con la pagina Convocazioni ---------- */
 function conv(){ try { return JSON.parse(localStorage.getItem(CONV_KEY)) || {}; } catch(e){ return {}; } }
@@ -493,6 +500,7 @@ function matchInfo(){
   const c = conv(), own = (String(c.teamOwnName || '').trim() || 'U.S. MALO 1908').toUpperCase(), opp = String(c.teamOppName || '').trim().toUpperCase();
   return {
     match: opp ? (c.away ? `${opp} – ${own}` : `${own} – ${opp}`) : '',
+    giornata: String(c.matchday || '').trim(),
     data: c.matchDate ? new Date(c.matchDate + 'T12:00').toLocaleDateString('it-IT', { day:'numeric', month:'long', year:'numeric' }) : '',
     ora: c.matchTime ? 'Ore ' + String(c.matchTime).replace(':', '.') : '',
     campo: c.matchPlace || ''
@@ -501,23 +509,24 @@ function matchInfo(){
 function fillMatchForm(){
   const c = conv();
   $('#m_opp').value = c.teamOppName || ''; $('#m_away').value = c.away ? '1' : '';
-  $('#m_date').value = c.matchDate || ''; $('#m_time').value = c.matchTime || ''; $('#m_place').value = c.matchPlace || '';
+  $('#m_date').value = c.matchDate || ''; $('#m_time').value = c.matchTime || ''; $('#m_place').value = c.matchPlace || ''; $('#m_day').value = c.matchday || '';
   showOppLogo(c.oppLogo || '');
 }
 function saveMatchForm(){
   updConv({ teamOppName:$('#m_opp').value, away:$('#m_away').value === '1', matchDate:$('#m_date').value,
-            matchTime:$('#m_time').value, matchPlace:$('#m_place').value });
+            matchTime:$('#m_time').value, matchPlace:$('#m_place').value, matchday:$('#m_day').value });
   showOppLogo(conv().oppLogo || ''); renderHeader();
 }
-function saveHeader(){ store(K.h, JSON.stringify(getHeader())); renderHeader(); }
+function saveHeader(){ updConv({ teamOwnName:$('#in_teamName').value, motto:$('#in_motto').value }); renderHeader(); }
 function saveRoster(){ store(K.r, JSON.stringify(roster)); }
 
 function loadAll(){
-  let h = {}; try { h = JSON.parse(localStorage.getItem(K.h)) || {}; } catch(e){}
-  FIELDS.forEach(f => $('#in_'+f).value = (h[f] != null ? h[f] : DEF_HEADER[f]));
+  const c = conv();
+  $('#in_teamName').value = c.teamOwnName || ''; $('#in_teamName').placeholder = DEF_HEADER.teamName;
+  $('#in_motto').value = c.motto || ''; $('#in_motto').placeholder = DEF_HEADER.motto;
   let r = null; try { r = JSON.parse(localStorage.getItem(K.r)); } catch(e){}
   roster = Array.isArray(r) ? cleanRoster(r) : defRoster();
-  showLogo(localStorage.getItem(K.l) || STEMMA);
+  showLogo(ownLogo());
   fillMatchForm();
 }
 
@@ -525,13 +534,13 @@ function loadAll(){
 function renderHeader(){
   const h = getHeader();
   $('#sTeam').textContent = h.teamName;
-  $('#sData').textContent = h.data;
+  $('#sData').textContent = [h.giornata, h.data].filter(Boolean).join(' · ');
   $('#sCampo').textContent = h.campo;
   $('#sOra').textContent = h.ora;
   $('#sMatch').textContent = h.match;
   $('#sMotto').textContent = h.motto;
   $('#appSub').textContent = h.match;
-  $('#spMatch').textContent = [h.match, h.data, h.ora, h.campo].filter(Boolean).join(' · ') || 'Nessuna partita scelta: i dati si modificano nella scheda Partita.';
+  $('#spMatch').textContent = [h.match, h.giornata, h.data, h.ora, h.campo].filter(Boolean).join(' · ') || 'Nessuna partita scelta: i dati si modificano nella scheda Partita.';
   renderSpSheet();
 }
 function renderTable(){
@@ -810,15 +819,15 @@ const SP_PAGES = [['angFav'], ['angContro'], ['dirFav', 'trqFav'], ['barriera', 
 function spHead(h){
   const head = el('header', 's-head');
   const logo = (k, txt) => {
-    const d = k === CONV_KEY ? (conv().oppLogo || '') : (localStorage.getItem(k) || (k === K.l ? STEMMA : '')), bx = el('div', 's-logo' + (d ? ' has' : ''));
+    const d = k === 'own' ? ownLogo() : (conv().oppLogo || ''), bx = el('div', 's-logo' + (d ? ' has' : ''));
     const i = el('img'); i.alt = ''; if (d) i.src = d; bx.appendChild(i);
     const sp = el('span'); sp.innerHTML = txt; bx.appendChild(sp); return bx;
   };
-  head.appendChild(logo(K.l, 'Logo'));
+  head.appendChild(logo('own', 'Logo'));
   const mid = el('div', 's-mid');
   const k = el('div', 's-kicker'); k.appendChild(el('b', null, 'Calci piazzati')); k.appendChild(el('span', null, h.teamName)); mid.appendChild(k);
   mid.appendChild(el('div', 't', h.match));
-  const m = el('div', 's-meta'); [h.data, h.campo, h.ora].forEach(x => m.appendChild(el('span', null, x))); mid.appendChild(m);
+  const m = el('div', 's-meta'); [[h.giornata, h.data].filter(Boolean).join(' · '), h.campo, h.ora].forEach(x => m.appendChild(el('span', null, x))); mid.appendChild(m);
   head.appendChild(mid);
   head.appendChild(logo(CONV_KEY, 'Logo<br>avv.'));
   return head;
@@ -896,7 +905,7 @@ function delScheme(id){
 /* ---------- backup ---------- */
 function backupData(){
   return { app:'rapporto-gara', version:4, savedAt:new Date().toISOString(),
-           header:getHeader(), logo:localStorage.getItem(K.l) || '',
+           header:getHeader(), logo:conv().ownLogo || '',
            oppLogo:conv().oppLogo || '', roster,
            piazzati:sp, schemi:customSchemes };
 }
@@ -933,8 +942,8 @@ function importBackup(file){
       if (!r) throw new Error();
       if (!confirm('Il backup sostituirà i dati attuali. Continuare?')) return;
       roster = cleanRoster(r); saveRoster();
-      if (d.header){ FIELDS.forEach(f => { if (d.header[f] != null) $('#in_'+f).value = d.header[f]; }); saveHeader(); }
-      if (d.logo && store(K.l, d.logo)) showLogo(d.logo);
+      if (d.header){ ['teamName','motto'].forEach(f => { if (d.header[f] != null) $('#in_'+f).value = d.header[f]; }); saveHeader(); }
+      if (d.logo && updConv({ ownLogo:d.logo })) showLogo(d.logo);
       if (d.oppLogo && updConv({ oppLogo:d.oppLogo })) showOppLogo(d.oppLogo);
       if (Array.isArray(d.schemi)){ customSchemes = cleanSchemes(d.schemi); saveSchemes(); }
       if (d.piazzati && d.piazzati.sections){ sp = cleanSp(d.piazzati); saveSp(); }
@@ -973,7 +982,7 @@ function fitPreview(){
 /* ---------- avvio ---------- */
 
 FIELDS.forEach(f => $('#in_'+f).addEventListener('input', saveHeader));
-['m_opp','m_place'].forEach(id => $('#'+id).addEventListener('input', saveMatchForm));
+['m_opp','m_place','m_day'].forEach(id => $('#'+id).addEventListener('input', saveMatchForm));
 ['m_away','m_date','m_time'].forEach(id => $('#'+id).addEventListener('change', saveMatchForm));
 document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => showTab(b.dataset.tab)));
 addEventListener('resize', fitPreview);
@@ -1008,9 +1017,9 @@ ul.addEventListener('pointermove', e => { if (dragEl) lastY = e.clientY; });
 ul.addEventListener('pointerup', endDrag);
 ul.addEventListener('pointercancel', endDrag);
 
-$('#logoInput').onchange = e => { readImage(e.target.files[0], d => { if (store(K.l, d)){ showLogo(d); toast('Logo salvato'); } }); e.target.value = ''; };
+$('#logoInput').onchange = e => { readImage(e.target.files[0], d => { if (updConv({ ownLogo:d })){ showLogo(d); toast('Logo salvato'); } }); e.target.value = ''; };
 $('#oppLogoInput').onchange = e => { readImage(e.target.files[0], d => { if (updConv({ oppLogo:d })){ showOppLogo(d); toast('Logo avversario salvato'); } }); e.target.value = ''; };
-$('#btnLogoDel').onclick = () => { localStorage.removeItem(K.l); Cloud.changed(K.l); showLogo(STEMMA); toast('Torna lo stemma della società'); };
+$('#btnLogoDel').onclick = () => { updConv({ ownLogo:null }); showLogo(STEMMA); toast('Torna lo stemma della società'); };
 $('#btnOppDel').onclick = () => { updConv({ oppLogo:null }); showOppLogo(''); toast('Logo avversario rimosso'); };
 
 /* piazzati */
@@ -1083,6 +1092,16 @@ if (navigator.storage && navigator.storage.persist) navigator.storage.persist().
   $('#oldBox').hidden = !Object.values(OLD).some(k => localStorage.getItem(k) != null);
   // il logo avversario ora sta con i dati della partita (pagina Convocazioni)
   if (localStorage.getItem(K.o) && !conv().oppLogo){ updConv({ oppLogo:localStorage.getItem(K.o) }); localStorage.removeItem(K.o); Cloud.changed(K.o); }
+  {
+    const c = conv(), patch = {};
+    let h = {}; try { h = JSON.parse(localStorage.getItem(K.h)) || {}; } catch(e){}
+    if (!c.teamOwnName && h.teamName && h.teamName !== DEF_HEADER.teamName) patch.teamOwnName = h.teamName;
+    if (!c.motto && h.motto && h.motto !== DEF_HEADER.motto) patch.motto = h.motto;
+    if (!c.ownLogo && localStorage.getItem(K.l)) patch.ownLogo = localStorage.getItem(K.l);
+    if (Object.keys(patch).length) updConv(patch);
+    // spostati una volta sola: le vecchie copie non servono più
+    [K.h, K.l].forEach(k => { if (localStorage.getItem(k) != null){ localStorage.removeItem(k); Cloud.changed(k); } });
+  }
   loadAll(); loadSp();
   let changed = false;
   if (Cloud.online){

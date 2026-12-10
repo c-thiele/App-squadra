@@ -629,14 +629,24 @@ function fillPartite(){
   sel.appendChild(new Option('Prendi i dati da una partita in calendario…', ''));
   list.forEach(p => sel.appendChild(new Option(`${p.data ? p.data.split('-').reverse().join('/') : 'data da definire'} · ${p.casa_trasferta === 'TRASFERTA' ? 'in trasferta' : 'in casa'} con ${p.avversario || '?'}`, p.id)));
   sel.hidden = false;
-  sel.onchange = () => {
-    const p = PS.find(x => x.id === sel.value); sel.value = ''; if (!p) return;
+  sel.onchange = () => { const p = PS.find(x => x.id === sel.value); sel.value = ''; if (p) applyP(p); };
+  });
+}
+function applyP(p){
+  {
     updConv({ teamOppName:p.avversario || '', away:p.casa_trasferta === 'TRASFERTA', matchDate:p.data || '',
               matchTime:p.ora ? String(p.ora).slice(0, 5) : '', matchPlace:p.luogo || '',
               matchday:p.giornata != null ? 'Giornata ' + p.giornata : '' });
     fillMatchForm(); renderHeader(); toast('Dati della partita inseriti: puoi correggerli nella scheda Partita');
-  };
-  });
+  }
+}
+// Arrivando dalla Home ("Prossima partita") si compilano i dati di quella partita, se non ci sono già.
+function fromUrl(){
+  const u = new URL(location.href), id = u.searchParams.get('partita'); if (!id) return;
+  u.searchParams.delete('partita'); history.replaceState(null, '', u.pathname + u.search + u.hash);
+  const p = PS.find(x => x.id === id); if (!p) return;
+  const c = conv(), low = s => String(s || '').trim().toLowerCase();
+  if (c.matchDate !== (p.data || '') || low(c.teamOppName) !== low(p.avversario)) applyP(p);
 }
 // Copia i dati della vecchia app Rapporto di gara (stesso dispositivo) in questa.
 function recoverOld(){
@@ -1098,6 +1108,7 @@ if (navigator.storage && navigator.storage.persist) navigator.storage.persist().
     if (linkRoster()) saveRoster();
     fillPartite();
   }
+  fromUrl();
   renderHeader(); renderRoster(); renderTable(); renderSp(); renderSchemes();
 })();
 </script>

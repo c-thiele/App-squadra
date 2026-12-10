@@ -34,9 +34,11 @@ nav button{flex:1;margin:0;border-radius:0;background:transparent;color:var(--mu
 .pitch{width:100%;height:auto;display:block}.zr{fill:var(--hm);fill-opacity:var(--o,0);stroke:var(--ln);stroke-width:2;cursor:pointer}.sel .zr{fill-opacity:.9;stroke:var(--tx);stroke-width:5}.pitch text{fill:var(--zt);text-anchor:middle;pointer-events:none;font-family:system-ui;font-weight:700}
 .hero{background:var(--bo);color:var(--bt);border-radius:12px;padding:22px 18px;margin-bottom:12px}.hero h1{margin:0;font-size:30px;letter-spacing:-.5px}.hero span{opacity:.7}.hero{display:flex;align-items:center;gap:16px}.hero img{height:84px;width:auto}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.tile{display:flex;flex-direction:column;justify-content:space-between;gap:14px;min-height:104px;text-align:left;background:var(--card);color:var(--tx);border:1px solid var(--bd);border-left:6px solid var(--ac);border-radius:10px;padding:14px;margin:0;text-decoration:none;font:inherit;cursor:pointer}.tile b{font-size:17px}.tile small{color:var(--mu)}
+.tile{position:relative;display:flex;flex-direction:column;justify-content:space-between;gap:14px;min-height:104px;text-align:left;background:var(--card);color:var(--tx);border:1px solid var(--bd);border-left:6px solid var(--ac);border-radius:10px;padding:14px;margin:0;text-decoration:none;font:inherit;cursor:pointer}.tile b{font-size:17px}.tile small{color:var(--mu)}
 .top{display:flex;align-items:center;gap:10px;margin-bottom:8px}.top h2{margin:0 0 8px;font-size:20px}
 nav:empty{display:none}
+.tile .ic{position:absolute;top:12px;right:12px;width:34px;height:34px;fill:none;stroke:var(--ac);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.tile .ic .f{fill:var(--ac);stroke:none}.tile .ic .t{stroke-opacity:.35}.tile b{padding-right:40px}
+.nxb{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}.nxb a{display:flex;flex-direction:column;align-items:center;gap:4px;padding:9px 4px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--ac);font-size:13px;font-weight:600;text-decoration:none;text-align:center}.nxb .ic{width:26px;height:26px;fill:none;stroke:var(--ac);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.nxb .ic .f{fill:var(--ac);stroke:none}.nxb .ic .t{stroke-opacity:.35}
 .wide,.foto{grid-column:1/-1}
 .foto{min-height:120px;aspect-ratio:2.6/1;max-height:210px;justify-content:flex-end;background-color:#1d2b23;background-image:var(--foto,none);background-size:cover;background-position:center}.foto b,.foto small{color:#fff;text-shadow:0 1px 4px #000c}
 textarea{font:16px system-ui;resize:vertical}
@@ -212,7 +214,8 @@ function openP(id){tab='partite';cur=id;curG=null;render();scrollTo(0,0)}
 function nextCard(){
   const p=nextP();
   if(!p)return`<div class="card nx"><small>Prossima partita</small><b>Nessuna partita in calendario</b><button class="b2" onclick="goTo('partite')">Apri le partite</button></div>`;
-  return`<div class="card nx tap" onclick="openP('${p.id}')"><small>Prossima partita</small><b>${esc(vs(p))}</b><span>${fmt(p.data)}${p.ora?', ore '+p.ora:''}, ${p.casa_trasferta==='CASA'?'in casa':'in trasferta'}${p.luogo?', '+esc(p.luogo):''}</span></div>`;
+  const q='?partita='+encodeURIComponent(p.id);
+  return`<div class="card nx"><div class="tap" onclick="openP('${p.id}')"><small>Prossima partita</small><b>${esc(vs(p))}</b><span>${fmt(p.data)}${p.ora?', ore '+String(p.ora).slice(0,5):''}, ${p.casa_trasferta==='CASA'?'in casa':'in trasferta'}${p.luogo?', '+esc(p.luogo):''}</span></div><div class="nxb"><a href="${CONV}${q}">${ic('conv')}Convocazione</a><a href="rapporto.html${q}">${ic('rapp')}Rapporto</a><a href="rapporto.html${q}#piazzati">${ic('piaz')}Piazzati</a></div></div>`;
 }
 function importCal(){
   form('Importa calendario',[['testo','Una partita per riga: data; ora; avversario; C (casa) o T (trasferta); campo (facoltativo). Puoi incollare le righe da Excel. Importa solo le partite nuove.','area','13/09/2026;15:00;AVVERSARIO;C;Campo comunale\n20/09/2026;;ALTRA SQUADRA;T']],{},async o=>{
@@ -347,11 +350,27 @@ function rend(){
   <div class="card" style="overflow-x:auto"><h4>Contributo offensivo</h4><table><tr><th>Giocatore</th><th>Gol</th><th>Ass</th><th>G+A</th><th>Min/gol</th></tr>${off.map(({g,s})=>`<tr onclick="openG('${g.id}')"><td>${esc(g.nome)}</td><td>${s.gol}</td><td>${s.ass}</td><td>${s.gol+s.ass}</td><td>${s.gol?Math.round(s.min/s.gol):'-'}</td></tr>`).join('')||'<tr><td>Ancora nessun gol o assist.</td></tr>'}</table></div>${kTable()}${trainCard(R)}`;
 }
 const TEAM='U.S. Malo',SEASON='Stagione 2026/2027',CONV='convocazioni.html';
+// Icone disegnate a mano (tratto), in tema calcio
+const IC={
+ partite:'<rect x="5" y="7" width="22" height="20" rx="3"/><path d="M5 13h22M11 4v5M21 4v5"/><circle cx="16" cy="20.5" r="4"/><path class="t" d="M16 16.5v2.2l-2 1.5M16 18.7l2 1.5"/>',
+ stat:'<path d="M5 27h22"/><path class="t" d="M8 27v-5M13 27v-8M18 27v-6M23 27v-11"/><path d="M5 20l7-6 5 3 10-10"/><path d="M21 7h6v6"/>',
+ rend:'<circle cx="16" cy="18" r="9"/><path d="M13 4h6M16 4v5M24.5 9.5l2-2M16 18v-5M16 18l3.5 2"/>',
+ allen:'<path d="M8 25l4.3-16h3.4L20 25z"/><path class="f" d="M10.2 18h7.6l.8 3h-9.2z"/><path d="M5 25h18"/><path d="M20.5 25l2.3-7.5h2.4L27.5 25z"/><path d="M19 25h10"/>',
+
+ fatti:'<path d="M3 24V8h20v16"/><path class="t" d="M3 13h20M3 18h20M8 8v16M13 8v16M18 8v16"/><circle cx="25" cy="21" r="3.2"/><path d="M29 27l-2.3-3.4"/>',
+ subiti:'<path d="M16 4l10 4v8c0 6-4.5 10-10 12-5.5-2-10-6-10-12V8z"/><circle cx="16" cy="16" r="4"/><path class="t" d="M16 12v2.5l-2.2 1.3M16 14.5l2.2 1.3"/>',
+ conv:'<rect x="7" y="6" width="18" height="22" rx="2"/><rect x="12" y="4" width="8" height="4" rx="1"/><path d="M10 14l1.8 1.8L15 12.5M10 21.5l1.8 1.8 3.2-3.3M18 14h4M18 22h4"/>',
+ rapp:'<path d="M13 12h15v6h-8.6A7 7 0 1 1 13 12z"/><circle class="f" cx="13" cy="19" r="2"/><path class="t" d="M8 13C5 9 6 5 10 4"/><path d="M22 12v-2"/>',
+
+ piaz:'<path d="M9 27V5"/><path class="f" d="M9 5l11 4-11 4z"/><path d="M4 22a5 5 0 0 1 5 5M4 27h24"/><circle cx="22" cy="22" r="2.8"/><path class="t" d="M12 20c3-3 6-3 8-1"/>',
+ rep:'<path d="M9 4h10l6 6v18H9z"/><path d="M19 4v6h6M17 14v9M13 19l4 4 4-4"/>'
+};
+const ic=k=>IC[k]?`<svg class="ic" viewBox="0 0 32 32" aria-hidden="true">${IC[k]}</svg>`:'';
 function menu(){
   const t={V:0,N:0,P:0};D.p.filter(played).forEach(p=>t[res(p)]++);
   const n=k=>D.go.filter(x=>x.tipo===k).length;
   const c=[['giocatori','Giocatori',D.g.length+' in rosa'],['partite','Partite',D.p.length+' in archivio'],['stat','Statistiche squadra',`${t.V}V ${t.N}N ${t.P}P`],['rend','Rendimento giocatori','minuti, gol e assist'],['allen','Allenamenti',D.al.length+' registrati'],['fatti','Analisi gol fatti',n('FATTO')+' gol'],['subiti','Analisi gol subiti',n('SUBITO')+' gol']];
-  return nextCard()+`<div class="grid">${c.map(([k,a,s])=>`<button class="tile${k==='giocatori'?' foto':''}" onclick="goTo('${k}')"><b>${a}</b><small>${s}</small></button>`).join('')}<a class="tile" href="${CONV}"><b>Convocazioni</b><small>Foglio convocati</small></a><a class="tile" href="rapporto.html"><b>Rapporto di gara</b><small>Foglio da stampare</small></a><a class="tile" href="rapporto.html#piazzati"><b>Calci piazzati</b><small>Posizioni e schemi</small></a><button class="tile" onclick="goTo('rep')"><b>Report e dati</b><small>PDF ed Excel</small></button></div><div class="row" style="margin-top:16px">${RO?'':'<button class="b2" onclick="exp();render()">Esporta i dati</button>'}<button class="b2" onclick="sb.auth.signOut().then(()=>location.reload())">Esci</button></div>${bkNote()}`;
+  return nextCard()+`<div class="grid">${c.map(([k,a,s])=>`<button class="tile${k==='giocatori'?' foto':''}" onclick="goTo('${k}')">${k==='giocatori'?'':ic(k)}<b>${a}</b><small>${s}</small></button>`).join('')}<a class="tile" href="${CONV}">${ic('conv')}<b>Convocazioni</b><small>Foglio convocati</small></a><a class="tile" href="rapporto.html">${ic('rapp')}<b>Rapporto di gara</b><small>Foglio da stampare</small></a><a class="tile" href="rapporto.html#piazzati">${ic('piaz')}<b>Calci piazzati</b><small>Posizioni e schemi</small></a><button class="tile" onclick="goTo('rep')">${ic('rep')}<b>Report e dati</b><small>PDF ed Excel</small></button></div><div class="row" style="margin-top:16px">${RO?'':'<button class="b2" onclick="exp();render()">Esporta i dati</button>'}<button class="b2" onclick="sb.auth.signOut().then(()=>location.reload())">Esci</button></div>${bkNote()}`;
 }
 const T={home:['Home',menu],partite:['Partite',()=>cur?detail():partite()],giocatori:['Giocatori',()=>curG?scheda():giocatori()],stat:['Statistiche squadra',stat],rend:['Rendimento giocatori',rend],allen:['Allenamenti',()=>cur?allenDetail():allenamenti()],rep:['Report e dati',repPage],fatti:['Analisi gol fatti',()=>analisi(['FATTO'])],subiti:['Analisi gol subiti',()=>analisi(['SUBITO'])]};
 function goTo(k){tab=k;cur=null;curG=null;render();scrollTo(0,0)}

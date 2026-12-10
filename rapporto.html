@@ -58,6 +58,7 @@ label.f{display:flex;flex-direction:column;gap:5px;font-size:11px;font-weight:70
 .add input{flex:1;min-width:0;font:inherit;font-size:16px;padding:11px 12px;border:1px solid #d4d4d8;border-radius:10px;text-transform:uppercase}
 .count{font-size:13px;color:var(--muted);font-weight:600;margin-bottom:8px}
 .count.warn{color:var(--red)}
+.pi.sep{background:none;border:0;padding:6px 4px 0;font-size:11px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;color:var(--muted)}
 .plist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
 .pi{display:flex;align-items:center;gap:8px;background:#fafafa;border:1px solid var(--line);border-radius:12px;padding:6px 8px;user-select:none;-webkit-user-select:none}
 .pi.off{opacity:.45}
@@ -232,7 +233,7 @@ label.f{display:flex;flex-direction:column;gap:5px;font-size:11px;font-weight:70
   </div>
   <nav class="tabs">
     <button class="tab on" data-tab="pMatch">Partita</button>
-    <button class="tab" data-tab="pRoster">Rosa</button>
+    <button class="tab" data-tab="pRoster">Convocati</button>
     <button class="tab" data-tab="pSet">Piazzati</button>
     <button class="tab" data-tab="pSheet">Foglio</button>
   </nav>
@@ -309,17 +310,13 @@ label.f{display:flex;flex-direction:column;gap:5px;font-size:11px;font-weight:70
   <!-- ROSA -->
   <section class="panel" id="pRoster">
     <div class="card">
-      <h2>Rosa giocatori</h2>
-      <div class="add">
-        <input id="newName" placeholder="Nuovo giocatore" autocapitalize="words" autocomplete="off" enterkeyhint="done">
-        <button class="btn btn-p" id="btnAdd">+ Aggiungi</button>
-      </div>
+      <h2>Convocati per la partita</h2>
       <div class="count" id="count"></div>
       <ul class="plist" id="plist"></ul>
-      <p class="hint">☰ Tieni premuto e trascina per cambiare l'ordine, cioè il numero di maglia. La spunta indica i convocati. C = capitano, VC = vice.</p>
-      <p class="hint">I nomi arrivano dalla rosa della squadra (Home → Giocatori). Un giocatore aggiunto qui entra anche nella rosa.</p>
+      <p class="hint">☰ Tieni premuto e trascina per cambiare l'ordine, cioè il numero di maglia. I primi 11 sono i titolari: solo loro si scelgono nei calci piazzati. C = capitano, VC = vice.</p>
+      <p class="hint">L'elenco arriva dalla pagina Convocazioni: per aggiungere o togliere un giocatore cambia la convocazione.</p>
       <div class="row" style="margin-top:10px">
-        <button class="btn btn-o" id="btnFromConv">📋 Prendi i convocati dalla convocazione</button>
+        <a class="btn btn-o" href="convocazioni.html" style="text-decoration:none;color:inherit">📋 Apri le convocazioni</a>
       </div>
     </div>
   </section>
@@ -555,39 +552,27 @@ function renderTable(){
 /* ---------- rosa ---------- */
 function renderRoster(){
   const ul = $('#plist'); ul.innerHTML = '';
-  let n = 0;
-  roster.forEach(p => {
+  const act = roster.filter(p => p.active);
+  const sep = txt => { const li = document.createElement('li'); li.className = 'pi sep'; li.textContent = txt; ul.appendChild(li); };
+  if (act.length > 11) sep('Titolari');
+  act.forEach((p, i) => {
+    if (i === 11) sep('Panchina');
     const li = document.createElement('li');
-    li.className = 'pi' + (p.active ? '' : ' off');
+    li.className = 'pi';
     li.dataset.id = p.id;
-    li.innerHTML = '<span class="handle" aria-label="Trascina">☰</span><span class="num"></span>' +
-      '<input type="checkbox" aria-label="Convocato"><span class="pname"></span>' +
-      '<select aria-label="Ruolo"><option value="">–</option><option value="C">C</option><option value="VC">VC</option></select>' +
-      '<button class="del" aria-label="Elimina">×</button>';
-    li.querySelector('.num').textContent = p.active ? ++n : 'OFF';
-    li.querySelector('.del').hidden = !!p.gid; // i giocatori della rosa si tolgono da Home → Giocatori
+    li.innerHTML = '<span class="handle" aria-label="Trascina">☰</span><span class="num"></span><span class="pname"></span>' +
+      '<select aria-label="Ruolo"><option value="">–</option><option value="C">C</option><option value="VC">VC</option></select>';
+    li.querySelector('.num').textContent = i + 1;
     li.querySelector('.pname').textContent = p.name;
-    li.querySelector('input').checked = p.active;
-    const sel = li.querySelector('select'); sel.value = p.role; sel.disabled = !p.active;
+    li.querySelector('select').value = p.role;
     ul.appendChild(li);
   });
-  const c = $('#count');
-  c.textContent = `${n} convocati · ${roster.length} in rosa` + (n > MAX_ROWS ? ` — ⚠️ sul foglio entrano solo i primi ${MAX_ROWS}` : '');
+  if (!act.length){ const li = document.createElement('li'); li.className = 'pi sep'; li.textContent = 'Nessun convocato: prepara la convocazione.'; ul.appendChild(li); }
+  const c = $('#count'), n = act.length;
+  c.textContent = `${n} convocati` + (n > MAX_ROWS ? ` — ⚠️ sul foglio entrano solo i primi ${MAX_ROWS}` : '');
   c.classList.toggle('warn', n > MAX_ROWS);
 }
 function commit(){ saveRoster(); renderRoster(); renderTable(); renderSp(); }
-
-async function addPlayer(){
-  const inp = $('#newName'), raw = inp.value.trim(), name = raw.toUpperCase();
-  if (!name) return;
-  const p = { id:'p_'+Date.now(), name, active:true, role:'' };
-  inp.value = '';
-  if (Cloud.online && !Cloud.readOnly){
-    const g = await Cloud.nuovoGiocatore(raw);
-    if (g){ p.gid = g.id; GS.push(g); }
-  }
-  roster.push(p); commit(); toast(`${name} aggiunto`);
-}
 
 /* ---------- rosa della squadra (database) ---------- */
 let GS = [], PS = [];
@@ -601,23 +586,24 @@ function linkRoster(){
   GS.forEach(g => { if (!used.has(g.id)) roster.push({ id:'g_'+g.id, gid:g.id, name:g.nome.toUpperCase(), active:false, role:'' }); });
   return JSON.stringify(roster) !== before;
 }
-// Convocati e ordine presi dalla pagina Convocazioni.
-function fromConvocazione(){
-  let c = null; try { c = JSON.parse(localStorage.getItem(CONV_KEY)); } catch(e){}
-  const conv = (c && Array.isArray(c.players) ? c.players : []).filter(p => p && p.convocato !== false && String(p.nome || '').trim());
-  if (!conv.length){ toast('Nessun convocato nella pagina Convocazioni'); return; }
-  if (!confirm(`Segnare come convocati i ${conv.length} giocatori della convocazione, nello stesso ordine?`)) return;
-  const picked = [];
-  conv.forEach((cp, i) => {
-    let p = cp.gid && roster.find(x => x.gid === cp.gid && !picked.includes(x));
+// I convocati arrivano dalla pagina Convocazioni. L'ordine scelto qui (numeri di maglia) resta:
+// i nuovi convocati si aggiungono in fondo, chi non è più convocato esce dall'elenco.
+function syncConv(){
+  const c = conv();
+  const list = (Array.isArray(c.players) ? c.players : []).filter(p => p && p.convocato !== false && String(p.nome || '').trim());
+  if (!list.length) return false; // nessuna convocazione: resta com'è
+  const before = JSON.stringify(roster), picked = [];
+  list.forEach((cp, i) => {
+    let p = cp.gid && roster.find(x => x.gid === String(cp.gid) && !picked.includes(x));
     if (!p) p = roster.find(x => !picked.includes(x) && normName(x.name) === normName(cp.nome));
-    if (!p){ p = { id:'p_'+Date.now()+'_'+i, name:String(cp.nome).trim().toUpperCase(), active:true, role:'' }; if (cp.gid) p.gid = String(cp.gid); roster.push(p); }
+    if (!p){ p = { id:'p_'+Date.now()+'_'+i, name:String(cp.nome).trim().toUpperCase(), active:false, role:'' }; if (cp.gid) p.gid = String(cp.gid); roster.push(p); }
     picked.push(p);
   });
-  const rest = roster.filter(x => !picked.includes(x));
-  picked.forEach(p => p.active = true); rest.forEach(p => p.active = false);
-  roster = picked.concat(rest);
-  commit(); toast('Convocati presi dalla convocazione');
+  const keep = roster.filter(p => p.active && picked.includes(p)), add = picked.filter(p => !keep.includes(p));
+  roster.forEach(p => { if (!picked.includes(p)){ p.active = false; p.role = ''; } });
+  add.forEach(p => p.active = true);
+  roster = keep.concat(add, roster.filter(p => !p.active));
+  return JSON.stringify(roster) !== before;
 }
 // Dati della partita dal calendario.
 function fillPartite(){
@@ -652,7 +638,7 @@ function fromUrl(){
 function recoverOld(){
   if (!confirm('Copiare qui rosa, calci piazzati, schemi, intestazione e loghi della vecchia app Rapporto di gara? I dati attuali di questa pagina verranno sostituiti. La vecchia app resta com\'è.')) return;
   Object.keys(OLD).filter(k => k !== 'o').forEach(k => { const v = localStorage.getItem(OLD[k]); if (v != null) store(K[k], v); });
-  loadAll(); loadSp(); linkRoster(); saveRoster();
+  loadAll(); loadSp(); linkRoster(); syncConv(); saveRoster();
   renderHeader(); renderRoster(); renderTable(); renderSp(); renderSchemes();
   toast('✅ Dati della vecchia app recuperati');
 }
@@ -677,8 +663,9 @@ function endDrag(){
   if (!dragEl) return;
   cancelAnimationFrame(raf);
   dragEl.classList.remove('drag');
-  const ids = [...$('#plist').children].map(x => x.dataset.id);
-  roster = ids.map(id => roster.find(p => p.id === id)).filter(Boolean);
+  const ids = [...$('#plist').children].map(x => x.dataset.id).filter(Boolean);
+  const act = ids.map(id => roster.find(p => p.id === id)).filter(Boolean);
+  roster = act.concat(roster.filter(p => !act.includes(p)));
   dragEl = null; commit();
 }
 
@@ -767,14 +754,11 @@ function el(tag, cls, text){ const e = document.createElement(tag); if (cls) e.c
 function fillPlayers(sel, cur){
   sel.innerHTML = '';
   sel.appendChild(new Option('–', ''));
-  const act = roster.filter(p => p.active), oth = roster.filter(p => !p.active);
-  const g1 = document.createElement('optgroup'); g1.label = 'Convocati';
-  act.forEach((p, i) => g1.appendChild(new Option(`${i+1}  ${p.name}`, p.name)));
-  if (act.length) sel.appendChild(g1);
-  const g2 = document.createElement('optgroup'); g2.label = 'Altri in rosa';
-  oth.forEach(p => g2.appendChild(new Option(p.name, p.name)));
-  if (oth.length) sel.appendChild(g2);
-  if (cur && !roster.some(p => p.name === cur)) sel.appendChild(new Option(cur + ' (non in rosa)', cur));
+  const tit = roster.filter(p => p.active).slice(0, 11);
+  const g1 = document.createElement('optgroup'); g1.label = 'Titolari';
+  tit.forEach((p, i) => g1.appendChild(new Option(`${i+1}  ${p.name}`, p.name)));
+  if (tit.length) sel.appendChild(g1);
+  if (cur && !tit.some(p => p.name === cur)) sel.appendChild(new Option(cur + ' (non titolare)', cur));
   sel.value = cur || '';
   sel.classList.toggle('set', !!cur);
 }
@@ -994,9 +978,6 @@ FIELDS.forEach(f => $('#in_'+f).addEventListener('input', saveHeader));
 document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => showTab(b.dataset.tab)));
 addEventListener('resize', fitPreview);
 
-$('#btnAdd').onclick = addPlayer;
-$('#newName').addEventListener('keydown', e => { if (e.key === 'Enter') addPlayer(); });
-$('#btnFromConv').onclick = fromConvocazione;
 $('#btnOld').onclick = recoverOld;
 
 const ul = $('#plist');
@@ -1103,12 +1084,16 @@ if (navigator.storage && navigator.storage.persist) navigator.storage.persist().
   // il logo avversario ora sta con i dati della partita (pagina Convocazioni)
   if (localStorage.getItem(K.o) && !conv().oppLogo){ updConv({ oppLogo:localStorage.getItem(K.o) }); localStorage.removeItem(K.o); Cloud.changed(K.o); }
   loadAll(); loadSp();
+  let changed = false;
   if (Cloud.online){
     [GS, PS] = await Promise.all([Cloud.giocatori(), Cloud.partite()]);
-    if (linkRoster()) saveRoster();
+    changed = linkRoster();
     fillPartite();
   }
   fromUrl();
+  if (syncConv() || changed) saveRoster();
+  // tornando a questa pagina con "indietro", ricontrolla i convocati
+  addEventListener('pageshow', e => { if (e.persisted && syncConv()){ saveRoster(); renderRoster(); renderTable(); renderSp(); } });
   renderHeader(); renderRoster(); renderTable(); renderSp(); renderSchemes();
 })();
 </script>

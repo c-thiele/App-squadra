@@ -143,7 +143,22 @@ function detail(){
   ${(tw=>tw?`<div class="card tap" onclick="openP('${tw.id}')"><small>${(tw.data||'')<(p.data||'')?'Gara di andata':'Gara di ritorno'}</small><div class="line"><span>${tw.data?fmt(tw.data):''}, ${tw.casa_trasferta==='CASA'?'in casa':'in trasferta'}</span>${played(tw)?`<span class="chip ${res(tw)}">${score(tw)}</span>`:'<small>da giocare</small>'}</div></div>`:'')(twin(p))}
   ${boardP(p)}
   <div class="card"><div class="line"><h4>Gol</h4><button class="b2" onclick="editGol('${p.id}')">Aggiungi gol</button></div>${go.map(x=>`<div class="line tap" onclick="editGol('${p.id}','${x.id}')"><span>${x.minuto??''}' ${x.tempo||''}, ${x.tipo==='FATTO'?esc(gname(x.giocatore_id)):'subito'}</span><small>${[x.modo,x.zona,x.origine].filter(Boolean).join(', ')}</small></div>`).join('')||'<span class="mu">Nessun gol registrato.</span>'}</div>
-  <div class="card"><div class="line"><h4>Formazione</h4><button class="b2" onclick="editPr('${p.id}')">Aggiungi giocatore</button></div>${pr.map(x=>`<div class="line tap" onclick="editPr('${p.id}','${x.id}')"><span>${x.numero??''} ${esc(gname(x.giocatore_id))}</span><small>${x.stato}, ${x.minuti}'${x.giallo?', giallo':''}${x.rosso?', rosso':''}${x.assist?', assist '+x.assist:''}</small></div>`).join('')||'<span class="mu">Nessun giocatore inserito.</span>'}</div>`;
+  <div class="card"><div class="line"><h4>Formazione</h4><span><button class="b2 ed" onclick="addConv('${p.id}')">Aggiungi i convocati</button><button class="b2" onclick="editPr('${p.id}')">Aggiungi giocatore</button></span></div>${pr.map(x=>`<div class="line tap" onclick="editPr('${p.id}','${x.id}')"><span>${x.numero??''} ${esc(gname(x.giocatore_id))}</span><small>${x.stato}, ${x.minuti}'${x.giallo?', giallo':''}${x.rosso?', rosso':''}${x.assist?', assist '+x.assist:''}</small></div>`).join('')||'<span class="mu">Nessun giocatore inserito.</span>'}</div>`;
+}
+// Porta i convocati della pagina Convocazioni nella formazione della partita (come "Non entrato").
+async function addConv(pid){
+  if(RO)return;
+  const p=D.p.find(x=>x.id===pid),K='malo-convocazione-full-data';
+  const r=await sb.from('documenti').select('valore').eq('chiave',K);
+  let c=null;try{c=JSON.parse(r.data?.[0]?.valore||localStorage.getItem(K)||'null')}catch(e){}
+  const conv=(c?.players||[]).filter(x=>x.convocato!==false&&x.gid&&D.g.some(g=>g.id===x.gid));
+  if(!conv.length)return alert('Nella convocazione non ci sono convocati della rosa.');
+  const gia=new Set(D.pr.filter(x=>x.partita_id===pid).map(x=>x.giocatore_id)),nuovi=conv.filter(x=>!gia.has(x.gid));
+  if(!nuovi.length)return alert('I convocati sono già tutti nella formazione.');
+  const low=s=>String(s||'').trim().toLowerCase(),same=(c.matchDate&&c.matchDate===p.data)||(c.teamOppName&&low(c.teamOppName)===low(p.avversario));
+  const msg=(same?'':`Attenzione: la convocazione è per ${c.teamOppName||'un altro avversario'}${c.matchDate?' del '+c.matchDate.split('-').reverse().join('/'):''}, non per questa partita.\n\n`)+`Aggiungere ${nuovi.length===1?'1 convocato':nuovi.length+' convocati'} alla formazione come "Non entrato"? Poi tocca ogni nome per indicare titolari, minuti e cartellini.`;
+  if(!confirm(msg))return;
+  await db(sb.from('presenze').insert(nuovi.map(x=>({id:uid(),partita_id:pid,giocatore_id:x.gid,stato:'Non entrato',minuti:0,assist:0}))));
 }
 function giocatori(){
   return`<button onclick="editG()">Nuovo giocatore</button><div class="card" style="overflow-x:auto"><table><tr><th>Giocatore</th><th>Pres</th><th>Tit</th><th>Min</th><th>% min</th><th>Gol</th><th>Ass</th><th>Gial</th><th>Ros</th></tr>${D.g.map(g=>{const s=pstats(g.id);return`<tr onclick="openG('${g.id}')"><td>${esc(g.nome)}<br><small>${esc(g.ruolo||'')}</small></td><td>${s.pres}</td><td>${s.tit}</td><td>${s.min}</td><td>${pct(s.min)}%</td><td>${s.gol}</td><td>${s.ass}</td><td>${s.gi}</td><td>${s.ro}</td></tr>`}).join('')}</table></div>`;

@@ -378,7 +378,7 @@ function fillPartite(){
   sel.hidden=false;
   sel.onchange=()=>{
     const p=PS.find(x=>x.id===sel.value);sel.value='';if(!p)return;
-    if(p.avversario)S.teamOppName=p.avversario;
+    if(p.avversario){if(p.avversario.trim().toUpperCase()!==String(S.teamOppName||'').trim().toUpperCase())S.oppLogo=null;S.teamOppName=p.avversario}
     if(p.data)S.matchDate=p.data;
     if(p.ora)S.matchTime=String(p.ora).slice(0,5);
     if(p.luogo)S.matchPlace=p.luogo;

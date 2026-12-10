@@ -376,8 +376,9 @@ function fillPartite(){
   const list=PS.filter(p=>!p.data||p.data>=t).concat(PS.filter(p=>p.data&&p.data<t).reverse());
   sel.innerHTML='<option value="">Prendi i dati da una partita in calendario…</option>'+list.map(p=>`<option value="${esc(p.id)}">${p.data?p.data.split('-').reverse().join('/'):'data da definire'} · ${p.casa_trasferta==='TRASFERTA'?'in trasferta':'in casa'} con ${esc(p.avversario||'?')}</option>`).join('');
   sel.hidden=false;
-  sel.onchange=()=>{
-    const p=PS.find(x=>x.id===sel.value);sel.value='';if(!p)return;
+  sel.onchange=()=>{const p=PS.find(x=>x.id===sel.value);sel.value='';if(p)applyP(p)};
+}
+function applyP(p){{
     if(p.avversario){if(p.avversario.trim().toUpperCase()!==String(S.teamOppName||'').trim().toUpperCase())S.oppLogo=null;S.teamOppName=p.avversario}
     if(p.data)S.matchDate=p.data;
     if(p.ora)S.matchTime=String(p.ora).slice(0,5);
@@ -385,13 +386,21 @@ function fillPartite(){
     if(p.giornata!=null)S.matchday='Giornata '+p.giornata;
     S.away=p.casa_trasferta==='TRASFERTA';
     save();fill();status('Dati della partita inseriti \u2713');
-  };
+  }
+}
+// Arrivando dalla Home ("Prossima partita") si compilano i dati di quella partita, se non ci sono già.
+function fromUrl(){
+  const u=new URL(location.href),id=u.searchParams.get('partita');if(!id)return;
+  u.searchParams.delete('partita');history.replaceState(null,'',u.pathname+u.search+u.hash);
+  const p=PS.find(x=>x.id===id);if(!p)return;
+  const low=s=>String(s||'').trim().toLowerCase();
+  if(S.matchDate!==(p.data||'')||low(S.teamOppName)!==low(p.avversario))applyP(p);
 }
 (async()=>{
   await Cloud.start([KEY]);
   try{adopt(JSON.parse(localStorage.getItem(KEY)||'null'))}catch(e){}
   if(Cloud.online){[GS,PS]=await Promise.all([Cloud.giocatori(),Cloud.partite()]);const before=JSON.stringify(S);await linkRosa();if(JSON.stringify(S)!==before)save()}
-  fill();fillPartite();
+  fill();fillPartite();fromUrl();
 })();
 </script>
 </body>

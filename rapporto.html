@@ -760,14 +760,20 @@ function allSchemes(){ return BASE_SCHEMES.concat(customSchemes.map(c => ({ id:c
 function schemeById(id){ return allSchemes().find(s => s.id === id); }
 
 function el(tag, cls, text){ const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
-function fillPlayers(sel, cur){
+// Un giocatore va in una sola posizione per sezione. Eccezione: chi calcia (es. "Calcia da DX" e "da SX",
+// o i piazzati diretti) può essere lo stesso giocatore in più righe di battuta.
+const isKick = (def, i) => def.id === 'dirFav' || /^Calcia/.test(def.slots[i]);
+function takenFor(def, s, i){
+  return new Set(s.players.filter((n, j) => n && j !== i && !(isKick(def, i) && isKick(def, j))));
+}
+function fillPlayers(sel, cur, taken){
   sel.innerHTML = '';
   sel.appendChild(new Option('–', ''));
-  const tit = roster.filter(p => p.active).slice(0, 11);
+  const tit = roster.filter(p => p.active).slice(0, 11).map((p, i) => ({ p, n:i + 1 })).filter(x => !taken || !taken.has(x.p.name) || x.p.name === cur);
   const g1 = document.createElement('optgroup'); g1.label = 'Titolari';
-  tit.forEach((p, i) => g1.appendChild(new Option(`${i+1}  ${p.name}`, p.name)));
+  tit.forEach(x => g1.appendChild(new Option(`${x.n}  ${x.p.name}`, x.p.name)));
   if (tit.length) sel.appendChild(g1);
-  if (cur && !tit.some(p => p.name === cur)) sel.appendChild(new Option(cur + ' (non titolare)', cur));
+  if (cur && !tit.some(x => x.p.name === cur)) sel.appendChild(new Option(cur + ' (non titolare)', cur));
   sel.value = cur || '';
   sel.classList.toggle('set', !!cur);
 }
@@ -800,7 +806,7 @@ function renderSp(){
       const row = el('div', 'slot');
       row.appendChild(el('span', null, lab));
       const sel = document.createElement('select'); sel.dataset.i = i; sel.setAttribute('aria-label', lab);
-      fillPlayers(sel, s.players[i]);
+      fillPlayers(sel, s.players[i], takenFor(def, s, i));
       row.appendChild(sel); list.appendChild(row);
     });
     col2.appendChild(list);
@@ -1030,7 +1036,8 @@ spl.addEventListener('change', e => {
   if (e.target.dataset.k === 'scheme'){ s.scheme = e.target.value; saveSp(); renderSp(); return; }
   if (e.target.dataset.i != null){
     s.players[+e.target.dataset.i] = e.target.value;
-    e.target.classList.toggle('set', !!e.target.value);
+    const def = SP_DEF.find(d => d.id === card.dataset.sec);
+    card.querySelectorAll('select[data-i]').forEach(x => { const i = +x.dataset.i; fillPlayers(x, s.players[i], takenFor(def, s, i)); });
     saveSp();
   }
 });

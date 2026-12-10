@@ -37,7 +37,7 @@ main{max-width:900px;margin:0 auto;padding:14px 12px calc(96px + env(safe-area-i
 .card h2{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var(--acc);margin:0 0 12px;font-weight:900}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
 label.f{display:flex;flex-direction:column;gap:5px;font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.4px}
-.f input{font:inherit;font-size:16px;font-weight:500;color:var(--ink);letter-spacing:0;padding:11px 12px;border:1px solid #d4d4d8;border-radius:10px;background:#fff;width:100%}
+.f input,.f select{font:inherit;font-size:16px;font-weight:500;color:var(--ink);letter-spacing:0;padding:11px 12px;border:1px solid #d4d4d8;border-radius:10px;background:#fff;width:100%}
 .f input:focus,.add input:focus{outline:2px solid #111;border-color:transparent}
 .btn{font:inherit;font-weight:700;font-size:14px;border:0;border-radius:10px;padding:11px 14px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;position:relative}
 .btn-p{background:#111;color:#fff}
@@ -248,12 +248,14 @@ label.f{display:flex;flex-direction:column;gap:5px;font-size:11px;font-weight:70
 
     <div class="card">
       <h2>Dati partita</h2>
+      <p class="hint" style="margin:0 0 10px">Sono gli stessi dati della pagina Convocazioni, logo avversario compreso: li inserisci una volta sola e valgono per convocazione, rapporto e piazzati.</p>
       <select class="pickp selP" hidden></select>
       <div class="grid">
-        <label class="f">Incontro<input id="in_match"></label>
-        <label class="f">Data<input id="in_data"></label>
-        <label class="f">Ora<input id="in_ora"></label>
-        <label class="f">Campo / Luogo<input id="in_campo"></label>
+        <label class="f">Avversario<input id="m_opp" autocomplete="off"></label>
+        <label class="f">Casa o trasferta<select id="m_away"><option value="">In casa</option><option value="1">In trasferta</option></select></label>
+        <label class="f">Data<input id="m_date" type="date"></label>
+        <label class="f">Ora inizio<input id="m_time" type="time"></label>
+        <label class="f">Campo / Luogo<input id="m_place" autocomplete="off"></label>
       </div>
     </div>
 
@@ -451,9 +453,7 @@ const CONV_KEY = 'malo-convocazione-full-data';
 const STEMMA = 'stemma.png';
 const MAX_ROWS = 20;
 const DEF_PLAYERS = [ ];
-const DEF_HEADER = {
-  teamName:'U.S. MALO 1908', data:'', campo:'', ora:'', match:'', motto:'HIC MANEBIMUS OPTIME'
-};
+const DEF_HEADER = { teamName:'U.S. MALO 1908', motto:'HIC MANEBIMUS OPTIME' };
 const FIELDS = Object.keys(DEF_HEADER);
 let roster = [];
 
@@ -480,7 +480,38 @@ function cleanRoster(arr){
 }
 
 /* ---------- caricamento / salvataggio ---------- */
-function getHeader(){ const h = {}; FIELDS.forEach(f => h[f] = $('#in_'+f).value); return h; }
+function getHeader(){ const h = {}; FIELDS.forEach(f => h[f] = $('#in_'+f).value); return Object.assign(h, matchInfo()); }
+
+/* ---------- dati della partita: in comune con la pagina Convocazioni ---------- */
+function conv(){ try { return JSON.parse(localStorage.getItem(CONV_KEY)) || {}; } catch(e){ return {}; } }
+function updConv(patch){
+  const c = conv();
+  if (!Array.isArray(c.players)) c.players = [];
+  if ('teamOppName' in patch && String(patch.teamOppName || '').trim().toUpperCase() !== String(c.teamOppName || '').trim().toUpperCase() && !('oppLogo' in patch))
+    patch.oppLogo = null; // avversario diverso: il suo logo non vale più
+  Object.assign(c, patch);
+  return store(CONV_KEY, JSON.stringify(c));
+}
+function matchInfo(){
+  const c = conv(), own = (String(c.teamOwnName || '').trim() || 'U.S. MALO 1908').toUpperCase(), opp = String(c.teamOppName || '').trim().toUpperCase();
+  return {
+    match: opp ? (c.away ? `${opp} – ${own}` : `${own} – ${opp}`) : '',
+    data: c.matchDate ? new Date(c.matchDate + 'T12:00').toLocaleDateString('it-IT', { day:'numeric', month:'long', year:'numeric' }) : '',
+    ora: c.matchTime ? 'Ore ' + String(c.matchTime).replace(':', '.') : '',
+    campo: c.matchPlace || ''
+  };
+}
+function fillMatchForm(){
+  const c = conv();
+  $('#m_opp').value = c.teamOppName || ''; $('#m_away').value = c.away ? '1' : '';
+  $('#m_date').value = c.matchDate || ''; $('#m_time').value = c.matchTime || ''; $('#m_place').value = c.matchPlace || '';
+  showOppLogo(c.oppLogo || '');
+}
+function saveMatchForm(){
+  updConv({ teamOppName:$('#m_opp').value, away:$('#m_away').value === '1', matchDate:$('#m_date').value,
+            matchTime:$('#m_time').value, matchPlace:$('#m_place').value });
+  showOppLogo(conv().oppLogo || ''); renderHeader();
+}
 function saveHeader(){ store(K.h, JSON.stringify(getHeader())); renderHeader(); }
 function saveRoster(){ store(K.r, JSON.stringify(roster)); }
 
@@ -490,7 +521,7 @@ function loadAll(){
   let r = null; try { r = JSON.parse(localStorage.getItem(K.r)); } catch(e){}
   roster = Array.isArray(r) ? cleanRoster(r) : defRoster();
   showLogo(localStorage.getItem(K.l) || STEMMA);
-  showOppLogo(localStorage.getItem(K.o) || '');
+  fillMatchForm();
 }
 
 /* ---------- foglio ---------- */
@@ -586,14 +617,6 @@ function fromConvocazione(){
   const rest = roster.filter(x => !picked.includes(x));
   picked.forEach(p => p.active = true); rest.forEach(p => p.active = false);
   roster = picked.concat(rest);
-  if (c){
-    const set = (f, v) => { if (v) $('#in_'+f).value = v; };
-    if (c.teamOppName) set('match', c.away ? `${c.teamOppName.toUpperCase()} – U.S. MALO 1908` : `U.S. MALO 1908 – ${c.teamOppName.toUpperCase()}`);
-    if (c.matchDate) set('data', new Date(c.matchDate + 'T12:00').toLocaleDateString('it-IT', { day:'numeric', month:'long', year:'numeric' }));
-    if (c.matchTime) set('ora', 'Ore ' + c.matchTime.replace(':', '.'));
-    set('campo', c.matchPlace);
-    saveHeader();
-  }
   commit(); toast('Convocati presi dalla convocazione');
 }
 // Dati della partita dal calendario.
@@ -608,19 +631,17 @@ function fillPartite(){
   sel.hidden = false;
   sel.onchange = () => {
     const p = PS.find(x => x.id === sel.value); sel.value = ''; if (!p) return;
-    const opp = String(p.avversario || 'AVVERSARIO').toUpperCase();
-    $('#in_match').value = p.casa_trasferta === 'TRASFERTA' ? `${opp} – U.S. MALO 1908` : `U.S. MALO 1908 – ${opp}`;
-    $('#in_data').value = p.data ? new Date(p.data + 'T12:00').toLocaleDateString('it-IT', { day:'numeric', month:'long', year:'numeric' }) : '';
-    $('#in_ora').value = p.ora ? 'Ore ' + String(p.ora).slice(0, 5).replace(':', '.') : '';
-    $('#in_campo').value = p.luogo || '';
-    saveHeader(); toast('Dati della partita inseriti: puoi correggerli nella scheda Partita');
+    updConv({ teamOppName:p.avversario || '', away:p.casa_trasferta === 'TRASFERTA', matchDate:p.data || '',
+              matchTime:p.ora ? String(p.ora).slice(0, 5) : '', matchPlace:p.luogo || '',
+              matchday:p.giornata != null ? 'Giornata ' + p.giornata : '' });
+    fillMatchForm(); renderHeader(); toast('Dati della partita inseriti: puoi correggerli nella scheda Partita');
   };
   });
 }
 // Copia i dati della vecchia app Rapporto di gara (stesso dispositivo) in questa.
 function recoverOld(){
   if (!confirm('Copiare qui rosa, calci piazzati, schemi, intestazione e loghi della vecchia app Rapporto di gara? I dati attuali di questa pagina verranno sostituiti. La vecchia app resta com\'è.')) return;
-  Object.keys(OLD).forEach(k => { const v = localStorage.getItem(OLD[k]); if (v != null) store(K[k], v); });
+  Object.keys(OLD).filter(k => k !== 'o').forEach(k => { const v = localStorage.getItem(OLD[k]); if (v != null) store(K[k], v); });
   loadAll(); loadSp(); linkRoster(); saveRoster();
   renderHeader(); renderRoster(); renderTable(); renderSp(); renderSchemes();
   toast('✅ Dati della vecchia app recuperati');
@@ -795,7 +816,7 @@ const SP_PAGES = [['angFav'], ['angContro'], ['dirFav', 'trqFav'], ['barriera', 
 function spHead(h){
   const head = el('header', 's-head');
   const logo = (k, txt) => {
-    const d = localStorage.getItem(k) || (k === K.l ? STEMMA : ''), bx = el('div', 's-logo' + (d ? ' has' : ''));
+    const d = k === CONV_KEY ? (conv().oppLogo || '') : (localStorage.getItem(k) || (k === K.l ? STEMMA : '')), bx = el('div', 's-logo' + (d ? ' has' : ''));
     const i = el('img'); i.alt = ''; if (d) i.src = d; bx.appendChild(i);
     const sp = el('span'); sp.innerHTML = txt; bx.appendChild(sp); return bx;
   };
@@ -805,7 +826,7 @@ function spHead(h){
   mid.appendChild(el('div', 't', h.match));
   const m = el('div', 's-meta'); [h.data, h.campo, h.ora].forEach(x => m.appendChild(el('span', null, x))); mid.appendChild(m);
   head.appendChild(mid);
-  head.appendChild(logo(K.o, 'Logo<br>avv.'));
+  head.appendChild(logo(CONV_KEY, 'Logo<br>avv.'));
   return head;
 }
 function spSection(def){
@@ -882,7 +903,7 @@ function delScheme(id){
 function backupData(){
   return { app:'rapporto-gara', version:4, savedAt:new Date().toISOString(),
            header:getHeader(), logo:localStorage.getItem(K.l) || '',
-           oppLogo:localStorage.getItem(K.o) || '', roster,
+           oppLogo:conv().oppLogo || '', roster,
            piazzati:sp, schemi:customSchemes };
 }
 function backupName(ext){ return `rapporto_gara_backup_${new Date().toISOString().slice(0,10)}.${ext}`; }
@@ -920,7 +941,7 @@ function importBackup(file){
       roster = cleanRoster(r); saveRoster();
       if (d.header){ FIELDS.forEach(f => { if (d.header[f] != null) $('#in_'+f).value = d.header[f]; }); saveHeader(); }
       if (d.logo && store(K.l, d.logo)) showLogo(d.logo);
-      if (d.oppLogo && store(K.o, d.oppLogo)) showOppLogo(d.oppLogo);
+      if (d.oppLogo && updConv({ oppLogo:d.oppLogo })) showOppLogo(d.oppLogo);
       if (Array.isArray(d.schemi)){ customSchemes = cleanSchemes(d.schemi); saveSchemes(); }
       if (d.piazzati && d.piazzati.sections){ sp = cleanSp(d.piazzati); saveSp(); }
       renderRoster(); renderTable(); renderSp(); renderSchemes(); toast('✅ Backup importato');
@@ -958,6 +979,8 @@ function fitPreview(){
 /* ---------- avvio ---------- */
 
 FIELDS.forEach(f => $('#in_'+f).addEventListener('input', saveHeader));
+['m_opp','m_place'].forEach(id => $('#'+id).addEventListener('input', saveMatchForm));
+['m_away','m_date','m_time'].forEach(id => $('#'+id).addEventListener('change', saveMatchForm));
 document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => showTab(b.dataset.tab)));
 addEventListener('resize', fitPreview);
 
@@ -995,9 +1018,9 @@ ul.addEventListener('pointerup', endDrag);
 ul.addEventListener('pointercancel', endDrag);
 
 $('#logoInput').onchange = e => { readImage(e.target.files[0], d => { if (store(K.l, d)){ showLogo(d); toast('Logo salvato'); } }); e.target.value = ''; };
-$('#oppLogoInput').onchange = e => { readImage(e.target.files[0], d => { if (store(K.o, d)){ showOppLogo(d); toast('Logo avversario salvato'); } }); e.target.value = ''; };
+$('#oppLogoInput').onchange = e => { readImage(e.target.files[0], d => { if (updConv({ oppLogo:d })){ showOppLogo(d); toast('Logo avversario salvato'); } }); e.target.value = ''; };
 $('#btnLogoDel').onclick = () => { localStorage.removeItem(K.l); Cloud.changed(K.l); showLogo(STEMMA); toast('Torna lo stemma della società'); };
-$('#btnOppDel').onclick = () => { localStorage.removeItem(K.o); Cloud.changed(K.o); showOppLogo(''); toast('Logo avversario rimosso'); };
+$('#btnOppDel').onclick = () => { updConv({ oppLogo:null }); showOppLogo(''); toast('Logo avversario rimosso'); };
 
 /* piazzati */
 const spl = $('#spList');
@@ -1067,6 +1090,8 @@ if (navigator.storage && navigator.storage.persist) navigator.storage.persist().
   // gli schemi disegnati valgono per qualsiasi squadra: si portano da soli dalla vecchia app
   if (localStorage.getItem(K.sc) == null && localStorage.getItem(OLD.sc) != null) store(K.sc, localStorage.getItem(OLD.sc));
   $('#oldBox').hidden = !Object.values(OLD).some(k => localStorage.getItem(k) != null);
+  // il logo avversario ora sta con i dati della partita (pagina Convocazioni)
+  if (localStorage.getItem(K.o) && !conv().oppLogo){ updConv({ oppLogo:localStorage.getItem(K.o) }); localStorage.removeItem(K.o); Cloud.changed(K.o); }
   loadAll(); loadSp();
   if (Cloud.online){
     [GS, PS] = await Promise.all([Cloud.giocatori(), Cloud.partite()]);

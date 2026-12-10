@@ -62,9 +62,9 @@ h4{break-after:avoid}.bar,tr{break-inside:avoid}
 <main id="app"></main><nav id="nav"></nav>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script src="cloud.js"></script>
 <script>
-// Facoltativo: scrivi qui i due valori di Supabase per non doverli inserire su ogni dispositivo.
-const CFG={u:'',k:''};
+// I valori di Supabase (CFG) ora sono in cloud.js, comune a tutte le pagine.
 
 const $=s=>document.querySelector(s),app=$('#app'),nav=$('#nav');
 let sb,D={g:[],p:[],pr:[],go:[],al:[],pa:[]},tab='home',cur=null,RO=false;
@@ -74,7 +74,6 @@ const sum=(a,k)=>a.reduce((s,x)=>s+(+x[k]||0),0);
 const played=p=>p.gol_fatti!=null&&p.gol_subiti!=null;
 const res=p=>p.gol_fatti>p.gol_subiti?'V':p.gol_fatti<p.gol_subiti?'P':'N';
 const gname=id=>D.g.find(x=>x.id===id)?.nome||'—';
-const cfg=()=>CFG.u?CFG:JSON.parse(localStorage.getItem('cfg')||'null');
 
 async function boot(){
   const c=cfg();if(!c)return setup();
@@ -332,12 +331,12 @@ function rend(){
   return`<div class="card long"><h4>Minuti giocati</h4><small>Percentuale sui ${n*DUR} minuti disponibili (${n} partite da ${DUR} minuti)</small>${mins.map(({g,s})=>`<div class="bar w"><span>${esc(g.nome)}</span><i style="width:${pct(s.min)}%"></i><b>${pct(s.min)}%</b></div>`).join('')}</div>
   <div class="card" style="overflow-x:auto"><h4>Contributo offensivo</h4><table><tr><th>Giocatore</th><th>Gol</th><th>Ass</th><th>G+A</th><th>Min/gol</th></tr>${off.map(({g,s})=>`<tr onclick="openG('${g.id}')"><td>${esc(g.nome)}</td><td>${s.gol}</td><td>${s.ass}</td><td>${s.gol+s.ass}</td><td>${s.gol?Math.round(s.min/s.gol):'-'}</td></tr>`).join('')||'<tr><td>Ancora nessun gol o assist.</td></tr>'}</table></div>${kTable()}${trainCard(R)}`;
 }
-const TEAM='U.S. Malo',SEASON='Stagione 2026/2027',CONV='https://c-thiele.github.io/App-Malo/convocazioni.html';
+const TEAM='U.S. Malo',SEASON='Stagione 2026/2027',CONV='convocazioni.html';
 function menu(){
   const t={V:0,N:0,P:0};D.p.filter(played).forEach(p=>t[res(p)]++);
   const n=k=>D.go.filter(x=>x.tipo===k).length;
   const c=[['giocatori','Giocatori',D.g.length+' in rosa'],['partite','Partite',D.p.length+' in archivio'],['stat','Statistiche squadra',`${t.V}V ${t.N}N ${t.P}P`],['rend','Rendimento giocatori','minuti, gol e assist'],['allen','Allenamenti',D.al.length+' registrati'],['fatti','Analisi gol fatti',n('FATTO')+' gol'],['subiti','Analisi gol subiti',n('SUBITO')+' gol']];
-  return nextCard()+`<div class="grid">${c.map(([k,a,s])=>`<button class="tile${k==='giocatori'?' foto':''}" onclick="goTo('${k}')"><b>${a}</b><small>${s}</small></button>`).join('')}<a class="tile" href="${CONV}" target="_blank" rel="noopener"><b>Convocazioni</b><small>Apri il modulo</small></a><button class="tile" onclick="goTo('rep')"><b>Report e dati</b><small>PDF ed Excel</small></button></div><div class="row" style="margin-top:16px">${RO?'':'<button class="b2" onclick="exp();render()">Esporta i dati</button>'}<button class="b2" onclick="sb.auth.signOut().then(()=>location.reload())">Esci</button></div>${bkNote()}`;
+  return nextCard()+`<div class="grid">${c.map(([k,a,s])=>`<button class="tile${k==='giocatori'?' foto':''}" onclick="goTo('${k}')"><b>${a}</b><small>${s}</small></button>`).join('')}<a class="tile" href="${CONV}"><b>Convocazioni</b><small>Foglio convocati</small></a><a class="tile" href="rapporto.html"><b>Rapporto di gara</b><small>Foglio da stampare</small></a><a class="tile" href="rapporto.html#piazzati"><b>Calci piazzati</b><small>Posizioni e schemi</small></a><button class="tile" onclick="goTo('rep')"><b>Report e dati</b><small>PDF ed Excel</small></button></div><div class="row" style="margin-top:16px">${RO?'':'<button class="b2" onclick="exp();render()">Esporta i dati</button>'}<button class="b2" onclick="sb.auth.signOut().then(()=>location.reload())">Esci</button></div>${bkNote()}`;
 }
 const T={home:['Home',menu],partite:['Partite',()=>cur?detail():partite()],giocatori:['Giocatori',()=>curG?scheda():giocatori()],stat:['Statistiche squadra',stat],rend:['Rendimento giocatori',rend],allen:['Allenamenti',()=>cur?allenDetail():allenamenti()],rep:['Report e dati',repPage],fatti:['Analisi gol fatti',()=>analisi(['FATTO'])],subiti:['Analisi gol subiti',()=>analisi(['SUBITO'])]};
 function goTo(k){tab=k;cur=null;curG=null;render();scrollTo(0,0)}

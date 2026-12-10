@@ -379,7 +379,7 @@ async function sync(pid){
 }
 function editGol(pid,id){
   const x=D.go.find(y=>y.id===id)||{id:uid(),partita_id:pid,tipo:'FATTO',tempo:'PT'};
-  form(id?'Modifica gol':'Aggiungi gol',[['tipo','Tipo','select',[['FATTO','Gol fatto'],['SUBITO','Gol subito']]],['giocatore_id','Marcatore (solo gol fatti)','select',[['','Nessuno'],...D.g.map(g=>[g.id,g.nome])]],['minuto','Minuto','number'],['tempo','Tempo','select',['PT','ST']],['modo','Modo','select',['','DESTRO','SINISTRO','TESTA','ALTRO']],['zona','Zona (tocca il campo)','zone'],['origine','Origine','select',['','Azione','Angolo','Rigore','Punizione','Rimessa','Altro']]],x,async o=>{if(o.tipo==='SUBITO')o.giocatore_id=null;await sb.from('gol').upsert({...x,...o});await sync(pid)},id&&(async()=>{await sb.from('gol').delete().eq('id',id);await sync(pid)}));
+  form(id?'Modifica gol':'Aggiungi gol',[['tipo','Tipo','select',[['FATTO','Gol fatto'],['SUBITO','Gol subito']]],['giocatore_id','Marcatore (solo gol fatti)','select',[['','Nessuno'],...D.g.map(g=>[g.id,g.nome])]],['minuto','Minuto','number'],['tempo','Tempo','select',['PT','ST']],['modo','Modo','select',['','DESTRO','SINISTRO','TESTA','ALTRO']],['zona','Zona (tocca il campo)','zone'],['origine','Origine','select',['','Azione','Angolo','Rigore','Punizione diretta','Punizione indiretta',...(x.origine==='Punizione'?[['Punizione','Punizione (da specificare)']]:[]),'Rimessa','Altro']]],x,async o=>{if(o.tipo==='SUBITO')o.giocatore_id=null;await sb.from('gol').upsert({...x,...o});await sync(pid)},id&&(async()=>{await sb.from('gol').delete().eq('id',id);await sync(pid)}));
 }
 addEventListener('popstate',e=>{
   const o=document.querySelector('.modal');if(o){o.remove();return}

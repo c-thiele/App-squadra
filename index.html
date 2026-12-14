@@ -326,7 +326,7 @@ function scheda(){
   <div class="board"><div><b>${s.pres}</b><span>presenze</span></div><div><b>${s.min}</b><span>minuti</span></div><div><b>${pct(s.min)}%</b><span>minuti giocati</span></div></div>
   <div class="board"><div><b>${s.gol}</b><span>gol</span></div><div><b>${s.ass}</b><span>assist</span></div><div><b>${s.tit}</b><span>da titolare</span></div></div></div>
   <div class="sk-body">${g.ruolo==='PORTIERE'?kCard(g.id):''}
-  ${(a=>a.n?`<div class="card"><h4>Allenamenti</h4><div class="line"><span>Presente</span><b>${a.pr} su ${a.n} (${a.pc}%)</b></div><div class="line"><span>Assente</span><b>${a.as}</b></div><div class="line"><span>Allenamento differenziato</span><b>${a.di}</b></div></div>`:'')(atr(g.id))}
+  ${(a=>a.n&&inRosa(g.id)?`<div class="card"><h4>Allenamenti</h4><div class="line"><span>Presente</span><b>${a.pr} su ${a.n} (${a.pc}%)</b></div><div class="line"><span>Assente</span><b>${a.as}</b></div><div class="line"><span>Allenamento differenziato</span><b>${a.di}</b></div></div>`:'')(atr(g.id))}
   <div class="card"><small>La percentuale è calcolata su ${nPlayed()*DUR} minuti: ${nPlayed()} partite giocate da ${DUR} minuti.</small></div>
   ${giocate(g.id)}
   <div class="card"><h4>Gol del giocatore</h4>${gl.length?bars(gl,'modo','Modo')+bars(gl,'origine','Origine'):'<span class="mu">Nessun gol segnato.</span>'}</div></div>`;
@@ -378,8 +378,10 @@ function importCal(){
 }
 const norm=s=>String(s||'').toUpperCase().replace(/[^A-Z ]/g,'').replace(/\s+/g,' ').trim();
 const twin=p=>{const a=norm(p.avversario);return D.p.find(q=>{const b=norm(q.avversario);return q.id!==p.id&&a&&b&&(a.includes(b)||b.includes(a))})};
+// Allenamenti: contano solo i giocatori della rosa (fuori rosa e archiviati non compaiono).
+const paR=()=>D.pa.filter(x=>inRosa(x.giocatore_id)),nRosa=()=>D.g.filter(g=>inRosa(g.id)).length;
 const atr=id=>{const n=D.al.length,r=D.pa.filter(x=>x.giocatore_id===id),as=r.filter(x=>x.stato==='assente').length,di=r.filter(x=>x.stato==='differenziato').length;return{n,as,di,pr:n-as-di,pc:n?Math.round((n-as-di)/n*100):0}};
-const trainCard=R=>{if(!D.al.length)return'';const L=R.map(({g})=>({g,a:atr(g.id)})).sort((x,y)=>y.a.pc-x.a.pc);return`<div class="card long"><h4>Presenza agli allenamenti</h4><small>${D.al.length} allenamenti. Assenze e allenamento differenziato riducono la presenza piena.</small>${L.map(({g,a})=>`<div class="bar w"><span>${esc(g.nome)}</span><i style="width:${a.pc}%"></i><b>${a.pc}%</b></div>`).join('')}</div>`};
+const trainCard=R=>{if(!D.al.length)return'';const L=R.filter(({g})=>inRosa(g.id)).map(({g})=>({g,a:atr(g.id)})).sort((x,y)=>y.a.pc-x.a.pc);return`<div class="card long"><h4>Presenza agli allenamenti</h4><small>${D.al.length} allenamenti. Assenze e allenamento differenziato riducono la presenza piena.</small>${L.map(({g,a})=>`<div class="bar w"><span>${esc(g.nome)}</span><i style="width:${a.pc}%"></i><b>${a.pc}%</b></div>`).join('')}</div>`};
 function lineSVG(vals){
   if(!vals.length)return'<span class="mu">Nessun dato.</span>';
   const W=320,H=120,pl=28,pb=18,mn=Math.min(0,...vals),mx=Math.max(1,...vals),n=vals.length;
@@ -387,7 +389,7 @@ function lineSVG(vals){
   return`<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Grafico"><line x1="${pl}" x2="${W-8}" y1="${y(0)}" y2="${y(0)}" stroke="var(--bd)"/><text x="2" y="${y(mx)+4}" font-size="10" fill="var(--mu)">${mx}</text><text x="2" y="${y(mn)+4}" font-size="10" fill="var(--mu)">${mn}</text><polyline points="${vals.map((v,i)=>x(i).toFixed(1)+','+y(v).toFixed(1)).join(' ')}" fill="none" stroke="var(--ac)" stroke-width="2.5"/>${vals.map((v,i)=>`<circle cx="${x(i).toFixed(1)}" cy="${y(v).toFixed(1)}" r="3.5" fill="var(--ac)"/>`).join('')}<text x="${pl}" y="${H-4}" font-size="10" fill="var(--mu)">1ª</text><text x="${W-8}" y="${H-4}" font-size="10" fill="var(--mu)" text-anchor="end">${n}ª</text></svg>`;
 }
 function allenamenti(){
-  return`<button class="ed" onclick="cur='new';render()">Nuovo allenamento</button><div class="lst">`+(D.al.slice().sort((a,b)=>(b.numero||0)-(a.numero||0)).map(a=>{const r=D.pa.filter(x=>x.allenamento_id===a.id),as=r.filter(x=>x.stato==='assente').length,di=r.filter(x=>x.stato==='differenziato').length;return`<div class="card tap" onclick="cur='${a.id}';render()"><div class="line"><b>Allenamento ${a.numero??''}</b><small>${a.data?fmt(a.data):''}</small></div><small>${D.g.length-as-di} presenti, ${as} assenti, ${di} differenziato</small></div>`}).join('')||'<div class="card mu">Nessun allenamento registrato.</div>')+'</div>';
+  return`<button class="ed" onclick="cur='new';render()">Nuovo allenamento</button><div class="lst">`+(D.al.slice().sort((a,b)=>(b.numero||0)-(a.numero||0)).map(a=>{const r=paR().filter(x=>x.allenamento_id===a.id),as=r.filter(x=>x.stato==='assente').length,di=r.filter(x=>x.stato==='differenziato').length;return`<div class="card tap" onclick="cur='${a.id}';render()"><div class="line"><b>Allenamento ${a.numero??''}</b><small>${a.data?fmt(a.data):''}</small></div><small>${nRosa()-as-di} presenti, ${as} assenti, ${di} differenziato</small></div>`}).join('')||'<div class="card mu">Nessun allenamento registrato.</div>')+'</div>';
 }
 function allenDetail(){
   const a=cur==='new'?{id:'new',numero:Math.max(0,...D.al.map(x=>x.numero||0))+1,data:today()}:D.al.find(x=>x.id===cur);
@@ -395,13 +397,15 @@ function allenDetail(){
   const st=id=>D.pa.find(x=>x.allenamento_id===a.id&&x.giocatore_id===id)?.stato;
   return`<button class="b2" onclick="cur=null;render()">Torna agli allenamenti</button>
   <form id="fa" class="card"><div class="row2"><label>N. allenamento<input name="numero" type="number" value="${a.numero??''}"></label><label>Data<input name="data" type="date" value="${esc(a.data)}"></label></div>
-  <table><tr><th>Giocatore</th><th>Assente</th><th>Differenz.</th></tr>${D.g.filter(g=>inRosa(g.id)||st(g.id)).map(g=>`<tr><td>${esc(g.nome)}</td><td><input type="checkbox" name="as_${g.id}"${st(g.id)==='assente'?' checked':''}></td><td><input type="checkbox" name="di_${g.id}"${st(g.id)==='differenziato'?' checked':''}></td></tr>`).join('')}</table>
+  <table><tr><th>Giocatore</th><th>Assente</th><th>Differenz.</th></tr>${D.g.filter(g=>inRosa(g.id)).map(g=>`<tr><td>${esc(g.nome)}</td><td><input type="checkbox" name="as_${g.id}"${st(g.id)==='assente'?' checked':''}></td><td><input type="checkbox" name="di_${g.id}"${st(g.id)==='differenziato'?' checked':''}></td></tr>`).join('')}</table>
   <p><small>Senza spunte il giocatore è presente.</small></p><div class="row"><button>Salva</button>${a.id!=='new'?'<button type="button" class="b2 red" onclick="delAll()">Elimina</button>':''}</div></form>`;
 }
 async function saveAll(e){
   e.preventDefault();if(RO)return;const f=e.target.elements,id=cur==='new'?uid():cur;
   const bad=r=>{if(r.error){alert('Salvataggio non riuscito: '+r.error.message);return true}};
-  const rows=D.g.map(g=>({g,s:f['as_'+g.id]?.checked?'assente':f['di_'+g.id]?.checked?'differenziato':null})).filter(r=>r.s).map(r=>({id:uid(),allenamento_id:id,giocatore_id:r.g.id,stato:r.s}));
+  const rows=D.g.filter(g=>inRosa(g.id)).map(g=>({g,s:f['as_'+g.id]?.checked?'assente':f['di_'+g.id]?.checked?'differenziato':null})).filter(r=>r.s).map(r=>({id:uid(),allenamento_id:id,giocatore_id:r.g.id,stato:r.s}));
+  // le righe già salvate di fuori rosa e archiviati restano com'erano (non si vedono, ma non si perdono)
+  D.pa.filter(x=>x.allenamento_id===id&&!inRosa(x.giocatore_id)).forEach(x=>rows.push({id:uid(),allenamento_id:id,giocatore_id:x.giocatore_id,stato:x.stato}));
   if(bad(await sb.from('allenamenti').upsert({id,numero:+f.numero.value||null,data:f.data.value||null})))return;
   if(bad(await sb.from('presenze_allenamento').delete().eq('allenamento_id',id)))return;
   if(rows.length&&bad(await sb.from('presenze_allenamento').insert(rows)))return;
@@ -455,11 +459,11 @@ function scaricaExcel(){
   const P=Object.fromEntries(D.p.map(p=>[p.id,p])),G=Object.fromEntries(D.g.map(g=>[g.id,g.nome])),A=Object.fromEntries(D.al.map(a=>[a.id,a])),sn=v=>v?'SI':'NO';
   const S={
     Partite:D.p.map(p=>({Giornata:p.giornata,Data:p.data,Ora:p.ora,Avversario:p.avversario,'Casa/Trasferta':p.casa_trasferta,Campo:p.luogo,'Gol fatti':p.gol_fatti,'Gol subiti':p.gol_subiti,Note:p.note})),
-    Giocatori:D.g.map(g=>{const s=pstats(g.id),a=atr(g.id);return{Giocatore:g.nome,Ruolo:g.ruolo,Presenze:s.pres,Titolare:s.tit,Minuti:s.min,'% minuti':pct(s.min),Gol:s.gol,Assist:s.ass,Gialli:s.gi,Rossi:s.ro,'Allenamenti presente':a.pr,'Allenamenti assente':a.as,'Allenamenti differenziato':a.di}}),
+    Giocatori:D.g.map(g=>{const s=pstats(g.id),a=inRosa(g.id)?atr(g.id):{pr:'',as:'',di:''};return{Giocatore:g.nome,Ruolo:g.ruolo,Presenze:s.pres,Titolare:s.tit,Minuti:s.min,'% minuti':pct(s.min),Gol:s.gol,Assist:s.ass,Gialli:s.gi,Rossi:s.ro,'Allenamenti presente':a.pr,'Allenamenti assente':a.as,'Allenamenti differenziato':a.di}}),
     Presenze:D.pr.map(x=>({Giornata:P[x.partita_id]?.giornata,Avversario:P[x.partita_id]?.avversario,Giocatore:G[x.giocatore_id],Numero:x.numero,Stato:x.stato,Minuti:x.minuti,Giallo:sn(x.giallo),Rosso:sn(x.rosso),Assist:x.assist})),
     Gol:D.go.map(x=>({Giornata:P[x.partita_id]?.giornata,Avversario:P[x.partita_id]?.avversario,Tipo:x.tipo,Marcatore:G[x.giocatore_id],Minuto:x.minuto,Tempo:x.tempo,Modo:x.modo,Zona:x.zona,Origine:x.origine})),
-    Allenamenti:D.al.map(a=>{const r=D.pa.filter(x=>x.allenamento_id===a.id),as=r.filter(x=>x.stato==='assente').length,di=r.filter(x=>x.stato==='differenziato').length;return{Numero:a.numero,Data:a.data,Presenti:D.g.length-as-di,Assenti:as,Differenziato:di}}),
-    'Assenze allenamenti':D.pa.map(x=>({Allenamento:A[x.allenamento_id]?.numero,Data:A[x.allenamento_id]?.data,Giocatore:G[x.giocatore_id],Stato:x.stato}))
+    Allenamenti:D.al.map(a=>{const r=paR().filter(x=>x.allenamento_id===a.id),as=r.filter(x=>x.stato==='assente').length,di=r.filter(x=>x.stato==='differenziato').length;return{Numero:a.numero,Data:a.data,Presenti:nRosa()-as-di,Assenti:as,Differenziato:di}}),
+    'Assenze allenamenti':paR().map(x=>({Allenamento:A[x.allenamento_id]?.numero,Data:A[x.allenamento_id]?.data,Giocatore:G[x.giocatore_id],Stato:x.stato}))
   };
   const wb=XLSX.utils.book_new();
   Object.entries(S).forEach(([n,r])=>XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(r.length?r:[{}]),n));
@@ -530,7 +534,7 @@ function pano(){
   const sc=top('gol'),as=top('ass'),mi=top('min',5);
   const nx=nextP(),pros=D.p.filter(p=>!played(p)&&p.data&&p.data>=today()&&p!==nx).sort((a,b)=>a.data.localeCompare(b.data)).slice(0,3);
   const al=D.al.slice().sort((a,b)=>(b.data||'').localeCompare(a.data||'')),la=al[0];
-  const pres=a=>{const r=D.pa.filter(x=>x.allenamento_id===a.id);return D.g.filter(g=>inRosa(g.id)).length-r.filter(x=>x.stato==='assente'||x.stato==='differenziato').length};
+  const pres=a=>{const r=paR().filter(x=>x.allenamento_id===a.id);return nRosa()-r.filter(x=>x.stato==='assente'||x.stato==='differenziato').length};
   const media=D.al.length?Math.round(D.g.filter(g=>inRosa(g.id)).reduce((s,g)=>s+atr(g.id).pc,0)/Math.max(1,D.g.filter(g=>inRosa(g.id)).length)):null;
   const low=D.al.length?D.g.filter(g=>inRosa(g.id)).map(g=>({g,v:atr(g.id).pc})).sort((a,b)=>a.v-b.v).slice(0,3):[];
   const k=(v,l,c='')=>`<div class="kpi ${c}"><b>${v}</b><span>${l}</span></div>`;

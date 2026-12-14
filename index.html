@@ -420,7 +420,7 @@ function menu(){
   const t={V:0,N:0,P:0};D.p.filter(played).forEach(p=>t[res(p)]++);
   const n=k=>D.go.filter(x=>x.tipo===k).length;
   const c=[['giocatori','Giocatori',D.g.filter(g=>inRosa(g.id)).length+' in rosa'],['partite','Partite',D.p.length+' in archivio'],['stat','Statistiche squadra',`${t.V}V ${t.N}N ${t.P}P`],['rend','Rendimento giocatori','minuti, gol e assist'],['allen','Allenamenti',D.al.length+' registrati'],['fatti','Analisi gol fatti',n('FATTO')+' gol'],['subiti','Analisi gol subiti',n('SUBITO')+' gol']];
-  return`<div class="dash">${nextCard()}${pano()}</div><div class="grid">${c.map(([k,a,s])=>`<button class="tile${k==='giocatori'?' foto':''}" onclick="goTo('${k}')">${k==='giocatori'?'':ic(k)}<b>${a}</b><small>${s}</small></button>`).join('')}<a class="tile" href="${CONV}">${ic('conv')}<b>Convocazioni</b><small>Foglio convocati</small></a><a class="tile" href="rapporto.html">${ic('rapp')}<b>Rapporto di gara</b><small>Foglio da stampare</small></a><a class="tile" href="rapporto.html#piazzati">${ic('piaz')}<b>Calci piazzati</b><small>Posizioni e schemi</small></a><button class="tile" onclick="goTo('rep')">${ic('rep')}<b>Report e dati</b><small>PDF ed Excel</small></button></div><div class="row" style="margin-top:16px">${RO?'':'<button class="b2" onclick="exp();render()">Esporta i dati</button>'}<button class="b2" onclick="sb.auth.signOut().then(()=>location.reload())">Esci</button></div>${bkNote()}`;
+  return dash()+`<div class="grid">${c.map(([k,a,s])=>`<button class="tile${k==='giocatori'?' foto':''}" onclick="goTo('${k}')">${k==='giocatori'?'':ic(k)}<b>${a}</b><small>${s}</small></button>`).join('')}<a class="tile" href="${CONV}">${ic('conv')}<b>Convocazioni</b><small>Foglio convocati</small></a><a class="tile" href="rapporto.html">${ic('rapp')}<b>Rapporto di gara</b><small>Foglio da stampare</small></a><a class="tile" href="rapporto.html#piazzati">${ic('piaz')}<b>Calci piazzati</b><small>Posizioni e schemi</small></a><button class="tile" onclick="goTo('rep')">${ic('rep')}<b>Report e dati</b><small>PDF ed Excel</small></button></div><div class="row" style="margin-top:16px">${RO?'':'<button class="b2" onclick="exp();render()">Esporta i dati</button>'}<button class="b2" onclick="sb.auth.signOut().then(()=>location.reload())">Esci</button></div>${bkNote()}`;
 }
 const T={home:['Home',menu],partite:['Partite',()=>cur?detail():partite()],giocatori:['Giocatori',()=>curG?scheda():giocatori()],stat:['Statistiche squadra',stat],rend:['Rendimento giocatori',rend],allen:['Allenamenti',()=>cur?allenDetail():allenamenti()],rep:['Report e dati',repPage],fatti:['Analisi gol fatti',()=>analisi(['FATTO'])],subiti:['Analisi gol subiti',()=>analisi(['SUBITO'])]};
 function goTo(k){tab=k;cur=null;curG=null;render();scrollTo(0,0)}
@@ -440,15 +440,37 @@ function pano(){
   const media=D.al.length?Math.round(D.g.filter(g=>inRosa(g.id)).reduce((s,g)=>s+atr(g.id).pc,0)/Math.max(1,D.g.filter(g=>inRosa(g.id)).length)):null;
   const low=D.al.length?D.g.filter(g=>inRosa(g.id)).map(g=>({g,v:atr(g.id).pc})).sort((a,b)=>a.v-b.v).slice(0,3):[];
   const k=(v,l,c='')=>`<div class="kpi ${c}"><b>${v}</b><span>${l}</span></div>`;
-  return`<div class="card pz pz-sea"><h4>La stagione</h4><div class="kpis">${k(pt,'punti','hl')}${k(P.length,'giocate')}${k(t.V,'vinte','V')}${k(t.N,'pareggi','N')}${k(t.P,'perse','P')}${k(t.gf,'gol fatti')}${k(t.gs,'gol subiti')}${k((d>0?'+':'')+d,'differenza')}</div>
-  <div class="line"><span>Punti a partita</span><b>${P.length?(pt/P.length).toFixed(2).replace('.',','):'-'}</b></div><div class="line"><span>Partite senza gol subiti</span><b>${t.ci}</b></div></div>
-  <div class="card pz pz-ult"><div class="line"><h4>Ultimi risultati</h4><button class="b2" onclick="goTo('partite')">Tutte</button></div>${P.slice(-5).reverse().map(p=>`<div class="line tap" onclick="openP('${p.id}')"><span>${esc(vs(p))}<br><small>Giornata ${p.giornata??'-'}${p.data?', '+fmt(p.data):''}</small></span><span class="chip ${res(p)}">${score(p)}</span></div>`).join('')||'<span class="mu">Nessuna partita giocata.</span>'}</div>
-  <div class="card pz pz-and"><h4>Andamento punti</h4>${lineSVG(cp)}<div class="row" style="margin-top:8px">${P.slice(-10).map(p=>`<span class="chip ${res(p)}" title="${esc(vs(p))} ${score(p)}">${res(p)}</span>`).join('')}</div></div>
-  <div class="card pz"><h4>Marcatori</h4>${rank(sc)||'<span class="mu">Ancora nessun gol.</span>'}</div>
-  <div class="card pz"><h4>Assist</h4>${rank(as)||'<span class="mu">Ancora nessun assist.</span>'}</div>
-  <div class="card pz"><h4>Più minuti in campo</h4>${rank(mi,"'")||'<span class="mu">Nessun dato.</span>'}</div>
-  <div class="card pz pz-all"><div class="line"><h4>Allenamenti</h4><button class="b2" onclick="goTo('allen')">Apri</button></div>${la?`<div class="line"><span>Ultimo, ${fmt(la.data)}</span><b>${pres(la)} presenti</b></div><div class="line"><span>Presenza media della rosa</span><b>${media}%</b></div><h5>Meno presenti</h5>${low.map(({g,v})=>`<div class="bar w tap" onclick="openG('${g.id}')"><span>${esc(g.nome)}</span><i style="width:${v}%"></i><b>${v}%</b></div>`).join('')}`:'<span class="mu">Nessun allenamento registrato.</span>'}</div>
-  <div class="card pz pz-pro"><h4>Prossime partite</h4>${pros.map(p=>`<div class="line tap" onclick="openP('${p.id}')"><span>${esc(vs(p))}<br><small>${fmt(p.data)}${p.ora?', ore '+String(p.ora).slice(0,5):''}</small></span><small>G. ${p.giornata??'-'}</small></div>`).join('')||'<span class="mu">Nessun\'altra partita in calendario.</span>'}</div>`;
+  return[['sea',`<div class="card pz pz-sea"><h4>La stagione</h4><div class="kpis">${k(pt,'punti','hl')}${k(P.length,'giocate')}${k(t.V,'vinte','V')}${k(t.N,'pareggi','N')}${k(t.P,'perse','P')}${k(t.gf,'gol fatti')}${k(t.gs,'gol subiti')}${k((d>0?'+':'')+d,'differenza')}</div>
+  <div class="line"><span>Punti a partita</span><b>${P.length?(pt/P.length).toFixed(2).replace('.',','):'-'}</b></div><div class="line"><span>Partite senza gol subiti</span><b>${t.ci}</b></div></div>`],
+  ['ult',`<div class="card pz pz-ult"><div class="line"><h4>Ultimi risultati</h4><button class="b2" onclick="goTo('partite')">Tutte</button></div>${P.slice(-5).reverse().map(p=>`<div class="line tap" onclick="openP('${p.id}')"><span>${esc(vs(p))}<br><small>Giornata ${p.giornata??'-'}${p.data?', '+fmt(p.data):''}</small></span><span class="chip ${res(p)}">${score(p)}</span></div>`).join('')||'<span class="mu">Nessuna partita giocata.</span>'}</div>`],
+  ['and',`<div class="card pz pz-and"><h4>Andamento punti</h4>${lineSVG(cp)}<div class="row" style="margin-top:8px">${P.slice(-10).map(p=>`<span class="chip ${res(p)}" title="${esc(vs(p))} ${score(p)}">${res(p)}</span>`).join('')}</div></div>`],
+  ['mar',`<div class="card pz"><h4>Marcatori</h4>${rank(sc)||'<span class="mu">Ancora nessun gol.</span>'}</div>`],
+  ['ass',`<div class="card pz"><h4>Assist</h4>${rank(as)||'<span class="mu">Ancora nessun assist.</span>'}</div>`],
+  ['min',`<div class="card pz"><h4>Più minuti in campo</h4>${rank(mi,"'")||'<span class="mu">Nessun dato.</span>'}</div>`],
+  ['all',`<div class="card pz pz-all"><div class="line"><h4>Allenamenti</h4><button class="b2" onclick="goTo('allen')">Apri</button></div>${la?`<div class="line"><span>Ultimo, ${fmt(la.data)}</span><b>${pres(la)} presenti</b></div><div class="line"><span>Presenza media della rosa</span><b>${media}%</b></div><h5>Meno presenti</h5>${low.map(({g,v})=>`<div class="bar w tap" onclick="openG('${g.id}')"><span>${esc(g.nome)}</span><i style="width:${v}%"></i><b>${v}%</b></div>`).join('')}`:'<span class="mu">Nessun allenamento registrato.</span>'}</div>`],
+  ['pro',`<div class="card pz pz-pro"><h4>Prossime partite</h4>${pros.map(p=>`<div class="line tap" onclick="openP('${p.id}')"><span>${esc(vs(p))}<br><small>${fmt(p.data)}${p.ora?', ore '+String(p.ora).slice(0,5):''}</small></span><small>G. ${p.giornata??'-'}</small></div>`).join('')||'<span class="mu">Nessun\'altra partita in calendario.</span>'}</div>`]];
+}
+/* Riquadri della panoramica sul PC: ordine e larghezza scelti dall'allenatore ("Sistema la panoramica").
+   Salvati su questo dispositivo (localStorage "panoramica"): {o:[chiavi in ordine], w:{chiave:colonne su 12}}. */
+const PANO_W={next:7,sea:5,ult:5,and:7,mar:4,ass:4,min:4,all:6,pro:6},PANO_S=[4,5,6,7,8,12];
+let panoEdit=false;
+const panoGet=()=>{try{return JSON.parse(localStorage.getItem('panoramica'))||{}}catch(e){return{}}};
+const panoSet=o=>{localStorage.setItem('panoramica',JSON.stringify(o));render()};
+function dash(){
+  const it=[['next',nextCard()],...pano()],c=panoGet(),o=c.o||[],w=c.w||{};
+  const pos=k=>{const i=o.indexOf(k);return i<0?99+it.findIndex(x=>x[0]===k):i};
+  it.sort((a,b)=>pos(a[0])-pos(b[0]));
+  const bar=k=>panoEdit?`<div class="dk-bar"><span class="dk-h" title="Trascina per spostare">⠿</span><button onclick="panoMove('${k}',-1)" title="Sposta prima" aria-label="Sposta prima">◀</button><button onclick="panoMove('${k}',1)" title="Sposta dopo" aria-label="Sposta dopo">▶</button><button onclick="panoWide('${k}')" title="Cambia larghezza">Larghezza ${Math.round((w[k]||PANO_W[k])/12*100)}%</button></div>`:'';
+  return`<div class="dash-h dx"><button class="b2" onclick="panoEdit=!panoEdit;render()">${panoEdit?'Fatto':'Sistema la panoramica'}</button>${panoEdit?`<button class="b2" onclick="localStorage.removeItem('panoramica');render()">Disposizione iniziale</button><small>Trascina i riquadri o usa le frecce. La disposizione resta su questo PC.</small>`:''}</div><div class="dash${panoEdit?' edit':''}">${it.map(([k,h])=>`<div class="dk${k==='next'?'':' pz'}" data-k="${k}" style="--sp:${w[k]||PANO_W[k]}"${panoEdit?' draggable="true" ondragstart="panoDrag(event)" ondragover="event.preventDefault()" ondrop="panoDrop(event)"':''}>${bar(k)}${h}</div>`).join('')}</div>`;
+}
+const panoOrder=()=>[...document.querySelectorAll('.dash>.dk')].map(x=>x.dataset.k);
+function panoMove(k,d){const o=panoOrder(),i=o.indexOf(k),j=i+d;if(j<0||j>=o.length)return;[o[i],o[j]]=[o[j],o[i]];panoSet({...panoGet(),o})}
+function panoWide(k){const c=panoGet(),w=c.w||{},v=w[k]||PANO_W[k];w[k]=PANO_S[(PANO_S.indexOf(v)+1)%PANO_S.length];panoSet({...c,w})}
+function panoDrag(e){e.dataTransfer.setData('text/plain',e.currentTarget.dataset.k);e.dataTransfer.effectAllowed='move'}
+function panoDrop(e){
+  e.preventDefault();const k=e.dataTransfer.getData('text/plain'),t=e.currentTarget.dataset.k;if(!k||k===t)return;
+  const o=panoOrder().filter(x=>x!==k),r=e.currentTarget.getBoundingClientRect(),dopo=e.clientX>r.left+r.width/2;
+  o.splice(o.indexOf(t)+(dopo?1:0),0,k);panoSet({...panoGet(),o});
 }
 function render(){
   if(sig()!==last){const st={tab,cur,curG};last?history.pushState(st,''):history.replaceState(st,'');last=sig()}

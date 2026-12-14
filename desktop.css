@@ -37,15 +37,21 @@ nav i{font-style:normal}
   [data-pg=home] .top h2{font-size:34px}
 
   /* --- Home: prossima partita + panoramica --- */
-  .dash{display:grid;grid-template-columns:repeat(12,1fr);gap:16px;margin-bottom:16px;align-items:start}
-  .dash>.card{margin:0;grid-column:span 4;height:100%}
-  .dash>.nx{grid-column:span 7;display:flex;flex-direction:column;justify-content:space-between}
-  .dash>.nx b{font-size:40px!important}
-  .dash>.nx .nxb{gap:10px}.dash>.nx .nxb a{padding:16px 6px;font-size:15px}
-  .dash>.pz-sea{grid-column:span 5}
-  .dash>.pz-ult{grid-column:span 5}.dash>.pz-and{grid-column:span 7}
-  .dash>.pz-all,.dash>.pz-pro{grid-column:span 6}
-  .pz{display:block}
+  .dash{display:grid;grid-template-columns:repeat(12,1fr);gap:16px;margin-bottom:16px;align-items:stretch}
+  .dash{grid-auto-flow:row dense}
+  .dk{grid-column:span var(--sp,4);display:flex;flex-direction:column;min-width:0}
+  .dk>.card{margin:0;flex:1}
+  .dk>.nx{display:flex;flex-direction:column;justify-content:space-between}
+  .dk>.nx b{font-size:40px!important}
+  .dk>.nx .nxb{gap:10px}.dk>.nx .nxb a{padding:16px 6px;font-size:15px}
+  .dash-h{display:flex!important;align-items:center;gap:10px;justify-content:flex-end;margin:-6px 0 10px}
+  .dash-h button{margin:0;padding:6px 12px;font-size:13px}.dash-h small{margin-right:auto;order:-1}
+  .dash.edit .dk{outline:2px dashed var(--t-hl,var(--am));outline-offset:3px;border-radius:var(--t-r,10px);cursor:grab}
+  .dash.edit .dk .card{pointer-events:none;user-select:none}
+  .dk-bar{display:flex;align-items:center;gap:6px;margin-bottom:6px}
+  .dk-bar button{margin:0;padding:4px 10px;font-size:12px;background:var(--t-hd,var(--bo));color:var(--t-on-hd,#fff)}
+  .dk-h{font-size:20px;line-height:1;color:var(--mu);cursor:grab;padding:0 4px}
+  .pz{display:block}.dk.pz{display:flex}
   .pz .chart{max-height:220px}
   .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:6px 0 10px}
   .kpi{background:var(--t-sf2,var(--bg));border-radius:calc(var(--t-r,10px) - 2px);padding:10px 8px;text-align:center}
@@ -87,7 +93,7 @@ nav i{font-style:normal}
   .sheet{border-radius:14px;max-width:600px;padding:22px}
 }
 @media screen and (min-width:1024px) and (max-width:1279px){
-  .dash>.card,.dash>.nx,.dash>.pz-sea,.dash>.pz-ult,.dash>.pz-and{grid-column:span 6}
+  .dk{grid-column:span 6}.dk[style*="--sp:12"]{grid-column:1/-1}
   .pg-stat>.card{grid-column:span 3}
 }
 @media print{nav{display:none!important}body{padding:0!important}}

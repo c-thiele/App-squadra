@@ -3,8 +3,8 @@
  "short_name": "Malo",
  "start_url": "./",
  "display": "standalone",
- "background_color": "#e4e7e5",
- "theme_color": "#f1f4f0",
+ "background_color": "#eeede8",
+ "theme_color": "#0d0d0e",
  "icons": [
   {
    "src": "icon-192.png",

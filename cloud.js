@@ -1,7 +1,19 @@
 // Collegamento al database, comune a tutte le pagine dell'app.
 // Facoltativo: scrivi qui i due valori di Supabase per non doverli inserire su ogni dispositivo.
-const CFG = { u:'', k:'' };
-const cfg = () => CFG.u ? CFG : JSON.parse(localStorage.getItem('cfg') || 'null');
+const CFG = { u:'https://ezdclulpjijylpzwjwuk.supabase.co', k:'' };
+// Riduce qualsiasi link del progetto (anche quello della dashboard) alla forma https://xxxx.supabase.co
+const pulisciUrl = u => {
+  u = String(u || '').trim();
+  const m = u.match(/supabase\.com\/dashboard\/project\/([a-z0-9]+)/i) || u.match(/([a-z0-9]+)\.supabase\.co/i);
+  if (m) return 'https://' + m[1].toLowerCase() + '.supabase.co';
+  return u.replace(/\/+$/, '').replace(/\/(rest|auth)\/v1.*$/, '');
+};
+// Valori scritti qui sopra, completati con quelli salvati sul dispositivo (la chiave, se qui manca).
+const cfg = () => {
+  let s = null; try { s = JSON.parse(localStorage.getItem('cfg') || 'null'); } catch(e){}
+  const u = pulisciUrl(CFG.u || s?.u), k = (CFG.k || s?.k || '').trim();
+  return u && k ? { u, k } : null;
+};
 
 /*
   Cloud: tiene allineati con il database alcuni dati delle pagine Convocazioni,

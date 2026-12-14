@@ -592,7 +592,10 @@ function linkRoster(){
   const ids = new Set(GS.map(g => g.id)), used = new Set();
   roster.forEach(p => { if (p.gid && ids.has(p.gid)) used.add(p.gid); else delete p.gid; });
   roster.forEach(p => { if (!p.gid){ const g = matchGiocatore(p.name, GS, used); if (g){ p.gid = g.id; used.add(g.id); } } });
-  GS.forEach(g => { if (!used.has(g.id)) roster.push({ id:'g_'+g.id, gid:g.id, name:g.nome.toUpperCase(), active:false, role:'' }); });
+  // archiviati e fuori rosa restano solo se sono tra i convocati
+  const st = Object.fromEntries(GS.map(g => [g.id, g.stato]));
+  roster = roster.filter(p => p.active || !p.gid || !st[p.gid]);
+  GS.forEach(g => { if (!used.has(g.id) && !g.stato) roster.push({ id:'g_'+g.id, gid:g.id, name:g.nome.toUpperCase(), active:false, role:'' }); });
   return JSON.stringify(roster) !== before;
 }
 // I convocati arrivano dalla pagina Convocazioni. L'ordine scelto qui (numeri di maglia) resta:

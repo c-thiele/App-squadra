@@ -242,7 +242,7 @@ function fill(){
 }
 function roster(){
   let k=0;
-  $('#roster').innerHTML=S.players.map((p,i)=>`<div class="r${p.convocato?'':' off'}"><label class="c"><input type="checkbox" data-i="${i}" data-f="convocato"${p.convocato?' checked':''}></label><span class="n">${p.convocato&&p.nome.trim()?++k:''}</span><input type="text" class="nm" placeholder="Nome cognome" value="${esc(p.nome)}" data-i="${i}" data-f="nome"><input type="text" class="rl" list="ruoli" placeholder="Ruolo" value="${esc(p.ruolo)}" data-i="${i}" data-f="ruolo"><input type="text" class="nt" placeholder="Note" value="${esc(p.note)}" data-i="${i}" data-f="note"><button type="button" class="x" data-i="${i}" data-f="rm" title="Elimina riga"${p.gid?' hidden':''}>✕</button></div>`).join('');
+  $('#roster').innerHTML=S.players.map((p,i)=>`<div class="r${p.convocato?'':' off'}"><label class="c"><input type="checkbox" data-i="${i}" data-f="convocato"${p.convocato?' checked':''}></label><span class="n">${p.convocato&&p.nome.trim()?++k:''}</span><input type="text" class="nm" placeholder="Nome cognome" value="${esc(p.nome)}" data-i="${i}" data-f="nome"><input type="text" class="rl" list="ruoli" placeholder="Ruolo" value="${esc(p.ruolo)}" data-i="${i}" data-f="ruolo"><input type="text" class="nt" placeholder="Note" value="${esc(p.note)}" data-i="${i}" data-f="note"><button type="button" class="x" data-i="${i}" data-f="rm" title="Togli dall'elenco">✕</button></div>`).join('');
   const tot=S.players.filter(p=>p.nome.trim()).length;$('#count').textContent=k+(k===1?' convocato':' convocati')+' su '+tot;
 }
 document.addEventListener('input',e=>{
@@ -254,13 +254,32 @@ $('#roster').addEventListener('change',e=>{
   if(e.target.dataset.f==='convocato'){S.players[+e.target.dataset.i].convocato=e.target.checked;save();roster()}
 });
 $('#roster').addEventListener('click',e=>{
-  if(e.target.dataset.f==='rm'){S.players.splice(+e.target.dataset.i,1);save();roster()}
+  if(e.target.dataset.f==='rm')togli(+e.target.dataset.i);
 });
+// Toglie un giocatore dall'elenco. Chi fa parte della rosa tornerebbe al prossimo avvio:
+// per toglierlo davvero lo si archivia (esce dalla rosa, le statistiche restano).
+async function togli(i){
+  const p=S.players[i],g=p&&p.gid&&GS.find(x=>x.id===p.gid);if(!p)return;
+  if(g&&!g.stato){
+    if(!Cloud.online||Cloud.readOnly)return alert(p.nome+' fa parte della rosa: per lasciarlo fuori da questa partita togli la spunta.');
+    if(!confirm(p.nome+' fa parte della rosa della squadra.\n\nToglierlo dalla rosa? Viene archiviato: non comparirà più in convocazioni e formazioni, ma le sue statistiche restano (si può rimettere in rosa dalla sua scheda in Giocatori).\n\nPer lasciarlo fuori solo da questa partita, annulla e togli la spunta.'))return;
+    if(!await Cloud.setStato(g.id,'archiviato'))return;
+    g.stato='archiviato';
+  }else if(p.nome.trim()&&!confirm('Togliere '+p.nome+' dall\'elenco?'))return;
+  S.players.splice(S.players.indexOf(p),1);save();roster();
+}
 $('#add').onclick=async()=>{
   if(Cloud.online&&!Cloud.readOnly){
-    const n=(prompt('Nome e cognome del nuovo giocatore (viene aggiunto anche alla rosa della squadra):')||'').trim();if(!n)return;
-    const g=await Cloud.nuovoGiocatore(n);if(!g)return;
-    S.players.push({...newP(),nome:n,gid:g.id});
+    const os=GS.filter(g=>g.stato==='ospite');
+    const n=(prompt('Nome e cognome del giocatore da aggiungere:'+(os.length?'\n\nFuori rosa già usati: '+os.map(g=>g.nome).join(', '):''))||'').trim();if(!n)return;
+    let g=GS.find(x=>normName(x.nome)===normName(n));
+    if(g&&S.players.some(p=>p.gid===g.id))return alert(g.nome+' è già nell\'elenco.');
+    if(g&&g.stato==='archiviato')return alert(g.nome+' è archiviato: rimettilo in rosa dalla sua scheda in Giocatori (Home).');
+    if(!g){
+      const rosa=confirm(n+' fa parte della rosa della squadra?\n\nOK = sì, entra nella rosa.\nAnnulla = no, è fuori rosa: solo per questa partita (o per qualche partita), ma conta nelle statistiche.');
+      g=await Cloud.nuovoGiocatore(n,!rosa);if(!g)return;GS.push(g);
+    }
+    S.players.push({...newP(),nome:g.nome,gid:g.id});
   }else S.players.push(newP());
   save();roster();
 };
@@ -368,7 +387,10 @@ async function linkRosa(){
   S.players.forEach(p=>{if(p.gid&&ids.has(p.gid))used.add(p.gid);else delete p.gid});
   S.players.forEach(p=>{if(!p.gid){const g=matchGiocatore(p.nome,GS,used);if(g){p.gid=g.id;used.add(g.id)}}});
   S.players=S.players.filter(p=>p.gid||p.nome.trim()||p.ruolo.trim()||p.note.trim());
-  GS.forEach(g=>{if(!used.has(g.id))S.players.push({convocato:false,nome:g.nome,ruolo:g.ruolo||'',note:'',gid:g.id})});
+  // archiviati e fuori rosa restano solo se sono convocati in questa partita
+  const st=Object.fromEntries(GS.map(g=>[g.id,g.stato]));
+  S.players=S.players.filter(p=>!p.gid||!st[p.gid]||p.convocato!==false);
+  GS.forEach(g=>{if(!used.has(g.id)&&!g.stato)S.players.push({convocato:false,nome:g.nome,ruolo:g.ruolo||'',note:'',gid:g.id})});
   S.players.forEach(p=>{const g=p.gid&&GS.find(x=>x.id===p.gid);if(g&&!p.ruolo&&g.ruolo)p.ruolo=g.ruolo});
 }
 function fillPartite(){

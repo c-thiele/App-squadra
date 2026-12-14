@@ -482,12 +482,12 @@ function pano(){
 }
 /* Riquadri della panoramica sul PC: ordine e larghezza scelti dall'allenatore ("Sistema la panoramica").
    Salvati su questo dispositivo (localStorage "panoramica"): {o:[chiavi in ordine], w:{chiave:colonne su 12}}. */
-const PANO_W={next:7,sea:5,ult:5,and:7,mar:4,ass:4,min:4,all:6,pro:6},PANO_S=[4,5,6,7,8,12];
+const PANO_W={next:7,sea:5,foto:12,ult:5,and:7,mar:4,ass:4,min:4,all:6,pro:6},PANO_S=[4,5,6,7,8,12];
 let panoEdit=false;
 const panoGet=()=>{try{return JSON.parse(localStorage.getItem('panoramica'))||{}}catch(e){return{}}};
 const panoSet=o=>{localStorage.setItem('panoramica',JSON.stringify(o));render()};
 function dash(){
-  const it=[['next',nextCard()],...pano()],c=panoGet(),o=c.o||[],w=c.w||{};
+  const pz=pano(),it=[['next',nextCard()],pz[0],['foto',`<button class="tile foto big" onclick="goTo('giocatori')"><b>Giocatori</b><small>${D.g.filter(g=>inRosa(g.id)).length} in rosa · apri la rosa</small></button>`],...pz.slice(1)],c=panoGet(),o=c.o||[],w=c.w||{};
   const pos=k=>{const i=o.indexOf(k);return i<0?99+it.findIndex(x=>x[0]===k):i};
   it.sort((a,b)=>pos(a[0])-pos(b[0]));
   const bar=k=>panoEdit?`<div class="dk-bar"><span class="dk-h" title="Trascina per spostare">⠿</span><button onclick="panoMove('${k}',-1)" title="Sposta prima" aria-label="Sposta prima">◀</button><button onclick="panoMove('${k}',1)" title="Sposta dopo" aria-label="Sposta dopo">▶</button><button onclick="panoWide('${k}')" title="Cambia larghezza">Larghezza ${Math.round((w[k]||PANO_W[k])/12*100)}%</button></div>`:'';

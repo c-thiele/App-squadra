@@ -63,8 +63,11 @@ nav i{font-style:normal}
   .pz .bar.w{grid-template-columns:150px 1fr 44px;padding:4px 0}
   /* le sezioni sono già nel menu laterale: in Home restano solo i riquadri con le foto */
   [data-pg=home] .pg-home>.grid{grid-template-columns:repeat(4,1fr);gap:16px}
-  .pg-home>.grid>.tile:not(.foto){display:none}
-  .pg-home>.grid>.foto{grid-column:1/-1;aspect-ratio:auto;min-height:150px;max-height:none}
+  .pg-home>.grid{display:none}
+  /* foto della squadra: riquadro grande della panoramica, spostabile come gli altri */
+  .dk>.foto.big{flex:1;width:100%;aspect-ratio:21/9;min-height:260px;max-height:none;padding:22px 24px;background-position:center 35%}
+  .dk>.foto.big b{font-size:34px}.dk>.foto.big small{font-size:14px}
+  .dash.edit .dk>.foto.big{pointer-events:none}
 
   /* --- contenuti su più colonne --- */
   .pg .card{margin-bottom:0}

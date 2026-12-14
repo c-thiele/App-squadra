@@ -112,12 +112,16 @@ const Cloud = (() => {
       const g = { id: crypto.randomUUID().slice(0, 8), nome };
       const { error } = await sb.from('giocatori').insert(g);
       if (error){ banner('Giocatore non salvato nella rosa: ' + error.message); return null; }
-      if (ospite){
-        const st = await this.stati(); st[g.id] = 'ospite';
-        const r = await sb.from('documenti').upsert({ chiave:'rosa_stato', valore:JSON.stringify(st), aggiornato:Date.now() });
-        if (r.error) banner('Giocatore salvato, ma non segnato come fuori rosa: ' + r.error.message);
-      }
+      if (ospite && !await this.setStato(g.id, 'ospite')) banner('Giocatore salvato, ma non segnato come fuori rosa.');
       return { ...g, stato: ospite ? 'ospite' : '' };
+    },
+    // Cambia lo stato di un giocatore ('' = in rosa, 'ospite', 'archiviato'). true se salvato.
+    async setStato(id, v){
+      if (!on || ro) return false;
+      const st = await this.stati(); if (v) st[id] = v; else delete st[id];
+      const { error } = await sb.from('documenti').upsert({ chiave:'rosa_stato', valore:JSON.stringify(st), aggiornato:Date.now() });
+      if (error){ banner('Modifica della rosa non salvata: ' + error.message); return false; }
+      return true;
     },
     banner
   };

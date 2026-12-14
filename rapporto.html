@@ -292,7 +292,7 @@ label.f{display:flex;flex-direction:column;gap:5px;font-size:11px;font-weight:70
           </div>
         </div>
       </div>
-      <p class="hint">Gli stessi loghi compaiono su convocazione, rapporto e piazzati. Se un logo manca, sul foglio resta un riquadro vuoto.</p>
+      <p class="hint">Gli stessi loghi compaiono su convocazione, rapporto e piazzati. Il logo avversario resta salvato per quella squadra (anche per la gara di ritorno) e si può inserire anche dalla pagina della partita. Se un logo manca, sul foglio resta un riquadro vuoto.</p>
     </div>
 
     <div class="card">
@@ -450,6 +450,7 @@ label.f{display:flex;flex-direction:column;gap:5px;font-size:11px;font-weight:70
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script src="cloud.js"></script>
+<script src="loghi.js"></script>
 <script>
 const $ = s => document.querySelector(s);
 // Chiavi di questa app. Quelle della vecchia app Rapporto di gara (OLD) non vengono mai toccate:
@@ -501,7 +502,7 @@ function updConv(patch){
   const c = conv();
   if (!Array.isArray(c.players)) c.players = [];
   if ('teamOppName' in patch && String(patch.teamOppName || '').trim().toUpperCase() !== String(c.teamOppName || '').trim().toUpperCase() && !('oppLogo' in patch))
-    patch.oppLogo = null; // avversario diverso: il suo logo non vale più
+    patch.oppLogo = Loghi.get(patch.teamOppName); // avversario diverso: si usa il logo salvato per la nuova squadra
   Object.assign(c, patch);
   return store(CONV_KEY, JSON.stringify(c));
 }
@@ -525,6 +526,14 @@ function saveMatchForm(){
   updConv({ teamOppName:$('#m_opp').value, away:$('#m_away').value === '1', matchDate:$('#m_date').value,
             matchTime:$('#m_time').value, matchPlace:$('#m_place').value, matchday:$('#m_day').value });
   showOppLogo(conv().oppLogo || ''); renderHeader();
+}
+/* Logo avversario: è quello salvato per quella squadra (lo stesso della pagina della partita).
+   Se la squadra non ne ha ancora uno ma i dati partita sì, lo salva per la squadra. */
+function logoAvv(){
+  const c = conv(); if (!Loghi.nome(c.teamOppName)) return;
+  const l = Loghi.get(c.teamOppName);
+  if (l){ if (c.oppLogo !== l) updConv({ oppLogo:l }); }
+  else if (c.oppLogo) Loghi.set(c.teamOppName, c.oppLogo);
 }
 function saveHeader(){ updConv({ teamOwnName:$('#in_teamName').value, motto:$('#in_motto').value }); renderHeader(); }
 function saveRoster(){ store(K.r, JSON.stringify(roster)); }
@@ -962,7 +971,7 @@ function importBackup(file){
       roster = cleanRoster(r); saveRoster();
       if (d.header){ ['teamName','motto'].forEach(f => { if (d.header[f] != null) $('#in_'+f).value = d.header[f]; }); saveHeader(); }
       if (d.logo && updConv({ ownLogo:d.logo })) showLogo(d.logo);
-      if (d.oppLogo && updConv({ oppLogo:d.oppLogo })) showOppLogo(d.oppLogo);
+      if (d.oppLogo && updConv({ oppLogo:d.oppLogo })){ Loghi.set(conv().teamOppName, d.oppLogo); showOppLogo(d.oppLogo); }
       if (Array.isArray(d.schemi)){ customSchemes = cleanSchemes(d.schemi); saveSchemes(); }
       if (d.piazzati && d.piazzati.sections){ sp = cleanSp(d.piazzati); saveSp(); }
       renderRoster(); renderTable(); renderSp(); renderSchemes(); toast('✅ Backup importato');
@@ -1036,9 +1045,9 @@ ul.addEventListener('pointerup', endDrag);
 ul.addEventListener('pointercancel', endDrag);
 
 $('#logoInput').onchange = e => { readImage(e.target.files[0], d => { if (updConv({ ownLogo:d })){ showLogo(d); toast('Logo salvato'); } }); e.target.value = ''; };
-$('#oppLogoInput').onchange = e => { readImage(e.target.files[0], d => { if (updConv({ oppLogo:d })){ showOppLogo(d); toast('Logo avversario salvato'); } }); e.target.value = ''; };
+$('#oppLogoInput').onchange = e => { readImage(e.target.files[0], d => { if (updConv({ oppLogo:d })){ Loghi.set(conv().teamOppName, d); showOppLogo(d); toast(Loghi.nome(conv().teamOppName) ? 'Logo avversario salvato: vale per tutte le partite con questa squadra' : 'Logo avversario salvato'); } }); e.target.value = ''; };
 $('#btnLogoDel').onclick = () => { updConv({ ownLogo:null }); showLogo(STEMMA); toast('Torna lo stemma della società'); };
-$('#btnOppDel').onclick = () => { updConv({ oppLogo:null }); showOppLogo(''); toast('Logo avversario rimosso'); };
+$('#btnOppDel').onclick = () => { updConv({ oppLogo:null }); Loghi.set(conv().teamOppName, null); showOppLogo(''); toast('Logo avversario rimosso'); };
 
 /* piazzati */
 const spl = $('#spList');
@@ -1105,7 +1114,7 @@ if (navigator.storage && navigator.storage.persist) navigator.storage.persist().
 /* ---------- avvio: prima i dati online, poi la pagina ---------- */
 (async () => {
   if (location.hash === '#piazzati') showTab('pSet');
-  await Cloud.start([K.h, K.r, K.l, K.o, K.sp, K.sc, CONV_KEY]);
+  await Cloud.start([K.h, K.r, K.l, K.o, K.sp, K.sc, CONV_KEY, LOGHI_KEY]);
   // gli schemi disegnati valgono per qualsiasi squadra: si portano da soli dalla vecchia app
   if (localStorage.getItem(K.sc) == null && localStorage.getItem(OLD.sc) != null) store(K.sc, localStorage.getItem(OLD.sc));
   $('#oldBox').hidden = !Object.values(OLD).some(k => localStorage.getItem(k) != null);
@@ -1121,6 +1130,7 @@ if (navigator.storage && navigator.storage.persist) navigator.storage.persist().
     // spostati una volta sola: le vecchie copie non servono più
     [K.h, K.l].forEach(k => { if (localStorage.getItem(k) != null){ localStorage.removeItem(k); Cloud.changed(k); } });
   }
+  logoAvv();
   loadAll(); loadSp();
   let changed = false;
   if (Cloud.online){

@@ -1,6 +1,6 @@
 // Collegamento al database, comune a tutte le pagine dell'app.
 // Facoltativo: scrivi qui i due valori di Supabase per non doverli inserire su ogni dispositivo.
-const CFG = { u:'https://ezdclulpjijylpzwjwuk.supabase.co', k:'' };
+const CFG = { u:'https://ezdclulpjijylpzwjwuk.supabase.co', k:'sb_publishable_dXB0pPDmk12Guzyz8oFGNA_OcbBSNbT' };
 // Riduce qualsiasi link del progetto (anche quello della dashboard) alla forma https://xxxx.supabase.co
 const pulisciUrl = u => {
   u = String(u || '').trim();

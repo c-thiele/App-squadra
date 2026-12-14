@@ -87,13 +87,13 @@ async function boot(){
 }
 function setup(){
   nav.innerHTML='';
-  app.innerHTML=`<form class="card" id="f"><h3>Collega il database</h3><label>Project URL<input name="u" required></label><label>Chiave anon (public)<input name="k" required></label><button>Salva</button></form>`;
-  $('#f').onsubmit=e=>{e.preventDefault();localStorage.setItem('cfg',JSON.stringify({u:e.target.u.value.trim(),k:e.target.k.value.trim()}));boot()};
+  app.innerHTML=`<form class="card" id="f"><h3>Collega il database</h3>${CFG.u?'':'<label>Project URL<input name="u" required placeholder="https://xxxx.supabase.co"></label>'}<label>Chiave anon (public)<input name="k" required></label><button>Salva</button></form>`;
+  $('#f').onsubmit=e=>{e.preventDefault();localStorage.setItem('cfg',JSON.stringify({u:pulisciUrl(e.target.u?.value),k:e.target.k.value.trim()}));boot()};
 }
 function login(){
   nav.innerHTML='';
-  app.innerHTML=`<form class="card" id="f"><h3>Accedi</h3><label>Email<input name="e" type="email" required></label><label>Password<input name="p" type="password" required></label><button>Entra</button>${CFG.u?'':'<button type="button" class="b2" onclick="localStorage.removeItem(\'cfg\');boot()">Cambia database</button>'}</form>`;
-  $('#f').onsubmit=async e=>{e.preventDefault();const{error}=await sb.auth.signInWithPassword({email:e.target.e.value,password:e.target.p.value});error?alert('Accesso non riuscito: '+error.message):boot()};
+  app.innerHTML=`<form class="card" id="f"><h3>Accedi</h3><label>Email<input name="e" type="email" required></label><label>Password<input name="p" type="password" required></label><button>Entra</button>${CFG.u&&CFG.k?'':'<button type="button" class="b2" onclick="localStorage.removeItem(\'cfg\');boot()">Cambia database</button>'}</form>`;
+  $('#f').onsubmit=async e=>{e.preventDefault();const{error}=await sb.auth.signInWithPassword({email:e.target.e.value,password:e.target.p.value});error?alert('Accesso non riuscito: '+(/JSON|<html|fetch/i.test(error.message)?'il database non risponde. Controlla che il progetto Supabase non sia in pausa, poi premi "Cambia database" e reinserisci la chiave anon.':error.message)):boot()};
 }
 async function loadFoto(){
   const set=u=>document.documentElement.style.setProperty('--foto',`url("${u}")`);

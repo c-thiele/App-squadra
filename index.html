@@ -107,6 +107,26 @@ async function loadFoto(){
   try{const{data}=await sb.storage.from('media').createSignedUrl('squadra.jpg',3600);if(data?.signedUrl)return set(data.signedUrl)}catch(e){}
   const im=new Image();im.onload=()=>set('squadra.jpg');im.src='squadra.jpg';
 }
+/* Foto della squadra: si cambia dall'app (pulsante sul riquadro Giocatori).
+   Va nel database, nello spazio file privato "media" come squadra.jpg: la vede solo chi ha fatto l'accesso.
+   Prima volta: eseguire foto.sql in Supabase (rende privato lo spazio "media" e permette il caricamento). */
+const fotoBtn=()=>RO?'':`<button type="button" class="cf" onclick="event.stopPropagation();cambiaFoto()" title="Carica una nuova foto della squadra">Cambia foto</button>`;
+function cambiaFoto(){
+  if(RO)return;
+  const inp=document.createElement('input');inp.type='file';inp.accept='image/*';
+  inp.onchange=async()=>{
+    const f=inp.files[0];if(!f)return;
+    try{
+      const im=await createImageBitmap(f),k=Math.min(1,2400/Math.max(im.width,im.height)),c=document.createElement('canvas');
+      c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+      const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.86));
+      const{error}=await sb.storage.from('media').upload('squadra.jpg',blob,{upsert:true,contentType:'image/jpeg',cacheControl:'60'});
+      if(error)return alert('Foto non caricata: '+error.message+'\n\nSe è la prima volta, va eseguito una volta il file foto.sql in Supabase (SQL Editor).');
+      await loadFoto();alert('Foto della squadra aggiornata.');
+    }catch(e){alert('Non riesco a leggere questa immagine: prova con una foto JPG o PNG.')}
+  };
+  inp.click();
+}
 async function load(){
   const r=await Promise.all(['giocatori','partite','presenze','gol','allenamenti','presenze_allenamento'].map(t=>sb.from(t).select('*').range(0,9999)));
   const e=r.slice(0,4).find(x=>x.error);if(e)alert('Impossibile leggere i dati: '+e.error.message);
@@ -459,7 +479,7 @@ function menu(){
   const t={V:0,N:0,P:0};D.p.filter(played).forEach(p=>t[res(p)]++);
   const n=k=>D.go.filter(x=>x.tipo===k).length;
   const c=[['giocatori','Giocatori',D.g.filter(g=>inRosa(g.id)).length+' in rosa'],['partite','Partite',D.p.length+' in archivio'],['stat','Statistiche squadra',`${t.V}V ${t.N}N ${t.P}P`],['rend','Rendimento giocatori','minuti, gol e assist'],['allen','Allenamenti',D.al.length+' registrati'],['fatti','Analisi gol fatti',n('FATTO')+' gol'],['subiti','Analisi gol subiti',n('SUBITO')+' gol']];
-  return dash()+`<div class="grid">${c.map(([k,a,s])=>`<button class="tile${k==='giocatori'?' foto':''}" onclick="goTo('${k}')">${k==='giocatori'?'':ic(k)}<b>${a}</b><small>${s}</small></button>`).join('')}<a class="tile" href="${CONV}">${ic('conv')}<b>Convocazioni</b><small>Foglio convocati</small></a><a class="tile" href="rapporto.html">${ic('rapp')}<b>Rapporto di gara</b><small>Foglio da stampare</small></a><a class="tile" href="rapporto.html#piazzati">${ic('piaz')}<b>Calci piazzati</b><small>Posizioni e schemi</small></a><button class="tile" onclick="goTo('rep')">${ic('rep')}<b>Report e dati</b><small>PDF ed Excel</small></button></div><div class="row" style="margin-top:16px">${RO?'':'<button class="b2" onclick="exp();render()">Esporta i dati</button>'}<button class="b2" onclick="sb.auth.signOut().then(()=>location.reload())">Esci</button></div>${bkNote()}`;
+  return dash()+`<div class="grid">${c.map(([k,a,s])=>(k==='giocatori'?`<div class="tile foto" role="button" tabindex="0" onclick="goTo('${k}')">${fotoBtn()}<b>${a}</b><small>${s}</small></div>`:`<button class="tile" onclick="goTo('${k}')">${ic(k)}<b>${a}</b><small>${s}</small></button>`)).join('')}<a class="tile" href="${CONV}">${ic('conv')}<b>Convocazioni</b><small>Foglio convocati</small></a><a class="tile" href="rapporto.html">${ic('rapp')}<b>Rapporto di gara</b><small>Foglio da stampare</small></a><a class="tile" href="rapporto.html#piazzati">${ic('piaz')}<b>Calci piazzati</b><small>Posizioni e schemi</small></a><button class="tile" onclick="goTo('rep')">${ic('rep')}<b>Report e dati</b><small>PDF ed Excel</small></button></div><div class="row" style="margin-top:16px">${RO?'':'<button class="b2" onclick="exp();render()">Esporta i dati</button>'}<button class="b2" onclick="sb.auth.signOut().then(()=>location.reload())">Esci</button></div>${bkNote()}`;
 }
 const T={home:['Home',menu],partite:['Partite',()=>cur?detail():partite()],giocatori:['Giocatori',()=>curG?scheda():giocatori()],stat:['Statistiche squadra',stat],rend:['Rendimento giocatori',rend],allen:['Allenamenti',()=>cur?allenDetail():allenamenti()],rep:['Report e dati',repPage],fatti:['Analisi gol fatti',()=>analisi(['FATTO'])],subiti:['Analisi gol subiti',()=>analisi(['SUBITO'])]};
 function goTo(k){tab=k;cur=null;curG=null;render();scrollTo(0,0)}
@@ -496,7 +516,7 @@ let panoEdit=false;
 const panoGet=()=>{try{return JSON.parse(localStorage.getItem('panoramica'))||{}}catch(e){return{}}};
 const panoSet=o=>{localStorage.setItem('panoramica',JSON.stringify(o));render()};
 function dash(){
-  const pz=pano(),it=[['next',nextCard()],pz[0],['foto',`<button class="tile foto big" onclick="goTo('giocatori')"><b>Giocatori</b><small>${D.g.filter(g=>inRosa(g.id)).length} in rosa · apri la rosa</small></button>`],...pz.slice(1)],c=panoGet(),o=c.o||[],w=c.w||{};
+  const pz=pano(),it=[['next',nextCard()],pz[0],['foto',`<div class="tile foto big" role="button" tabindex="0" onclick="goTo('giocatori')">${fotoBtn()}<b>Giocatori</b><small>${D.g.filter(g=>inRosa(g.id)).length} in rosa · apri la rosa</small></div>`],...pz.slice(1)],c=panoGet(),o=c.o||[],w=c.w||{};
   const pos=k=>{const i=o.indexOf(k);return i<0?99+it.findIndex(x=>x[0]===k):i};
   it.sort((a,b)=>pos(a[0])-pos(b[0]));
   const bar=k=>panoEdit?`<div class="dk-bar"><span class="dk-h" title="Trascina per spostare">⠿</span><button onclick="panoMove('${k}',-1)" title="Sposta prima" aria-label="Sposta prima">◀</button><button onclick="panoMove('${k}',1)" title="Sposta dopo" aria-label="Sposta dopo">▶</button><button onclick="panoWide('${k}')" title="Cambia larghezza">Larghezza ${Math.round((w[k]||PANO_W[k])/12*100)}%</button></div>`:'';

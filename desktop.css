@@ -2,6 +2,10 @@
    Sul telefono non cambia nulla: qui sotto solo cosa nascondere fuori dal PC.
    Sul PC: menu laterale con tutte le sezioni, contenuti su più colonne, panoramica in Home. */
 .dx,.pz{display:none}
+/* pulsante "Cambia foto" sul riquadro con la foto della squadra (telefono e PC) */
+.foto{position:relative}
+.foto .cf{position:absolute;top:10px;right:10px;margin:0;padding:6px 10px;font-size:12px;border-radius:999px!important;background:#000a!important;color:#fff!important;border:1px solid #fff6!important;backdrop-filter:blur(4px)}
+.foto .cf:hover{background:#000d!important}
 nav .ic{display:none}
 nav i{font-style:normal}
 
@@ -68,6 +72,7 @@ nav i{font-style:normal}
   .dk>.foto.big{flex:1;width:100%;aspect-ratio:21/9;min-height:260px;max-height:none;padding:22px 24px;background-position:center 35%}
   .dk>.foto.big b{font-size:34px}.dk>.foto.big small{font-size:14px}
   .dash.edit .dk>.foto.big{pointer-events:none}
+  .dk>.foto.big .cf{top:16px;right:16px;padding:8px 14px;font-size:13px}
 
   /* --- contenuti su più colonne --- */
   .pg .card{margin-bottom:0}

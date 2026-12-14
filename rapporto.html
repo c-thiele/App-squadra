@@ -33,6 +33,14 @@ body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;back
 .tab.on{color:#fff;border-color:#fff}
 main{max-width:900px;margin:0 auto;padding:14px 12px calc(96px + env(safe-area-inset-bottom))}
 .panel{display:none}.panel.on{display:block}
+/* Versione PC: pagina più larga e schede Partita/Convocati su due colonne */
+@media screen and (min-width:1024px){
+  .appbar-row,.tabs,main{max-width:1240px}
+  main{padding-left:24px;padding-right:24px}
+  #pMatch.on{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+  #pMatch>.card{margin:0}
+  #pMatch>.card:nth-of-type(2),#pMatch>#installCard{grid-column:1/-1}
+}
 .card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:14px;box-shadow:0 1px 3px rgba(0,0,0,.04)}
 .card h2{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var(--acc);margin:0 0 12px;font-weight:900}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}

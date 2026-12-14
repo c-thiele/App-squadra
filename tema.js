@@ -25,11 +25,9 @@
   }
   // Mette il pulsante nel posto giusto della pagina (in Home la testata viene ridisegnata spesso).
   function place(){
-    var pg = html.getAttribute('data-pg'), box;
-    if (pg === 'home') box = document.querySelector('.hero');
-    else if (pg === 'conv') box = document.querySelector('.topnav');
-    else if (pg === 'rapp') box = document.querySelector('.appbar-row');
-    if (box && !box.querySelector('.tema-btn')) box.appendChild(button());
+    var pg = html.getAttribute('data-pg'), sel = pg === 'home' ? '.hero, .sb-tema' : pg === 'conv' ? '.topnav' : pg === 'rapp' ? '.appbar-row' : '';
+    var boxes = sel ? document.querySelectorAll(sel) : [];
+    for (var i = 0; i < boxes.length; i++) if (!boxes[i].querySelector('.tema-btn')) boxes[i].appendChild(button());
   }
   apply(get());
   // In stampa sempre chiaro

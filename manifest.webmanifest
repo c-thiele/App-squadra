@@ -1,7 +1,11 @@
 {
+ "id": "./",
  "name": "U.S. Malo",
  "short_name": "Malo",
+ "description": "Gestione squadra U.S. Malo: partite, giocatori, convocazioni e rapporto di gara",
+ "lang": "it",
  "start_url": "./",
+ "scope": "./",
  "display": "standalone",
  "background_color": "#eeede8",
  "theme_color": "#0d0d0e",
@@ -21,6 +25,28 @@
    "sizes": "512x512",
    "type": "image/png",
    "purpose": "maskable"
+  }
+ ],
+ "shortcuts": [
+  {
+   "name": "Convocazioni",
+   "url": "convocazioni.html",
+   "icons": [
+    {
+     "src": "icon-192.png",
+     "sizes": "192x192"
+    }
+   ]
+  },
+  {
+   "name": "Rapporto di gara",
+   "url": "rapporto.html",
+   "icons": [
+    {
+     "src": "icon-192.png",
+     "sizes": "192x192"
+    }
+   ]
   }
  ]
 }

@@ -90,7 +90,7 @@ async function boot(){
   sb=supabase.createClient(c.u,c.k);
   const{data:{session}}=await sb.auth.getSession();
   if(!session)return login();
-  const rr=await sb.rpc('sono_solo_lettura');RO=rr.data===true;document.body.classList.toggle('ro',RO);await load();render();loadFoto();
+  const rr=await sb.rpc('sono_solo_lettura');RO=rr.data===true;document.body.classList.toggle('ro',RO);await load();render();loadFoto();loadFotoPos();
 }
 function setup(){
   nav.innerHTML='';
@@ -110,7 +110,42 @@ async function loadFoto(){
 /* Foto della squadra: si cambia dall'app (pulsante sul riquadro Giocatori).
    Va nel database, nello spazio file privato "media" come squadra.jpg: la vede solo chi ha fatto l'accesso.
    Prima volta: eseguire foto.sql in Supabase (rende privato lo spazio "media" e permette il caricamento). */
-const fotoBtn=()=>RO?'':`<button type="button" class="cf" onclick="event.stopPropagation();cambiaFoto()" title="Carica una nuova foto della squadra">Cambia foto</button>`;
+const fotoBtn=()=>'<i class="ph"></i>'+(RO?'':`<span class="cfw"><button type="button" class="cf" onclick="event.stopPropagation();centraFoto(this)" title="Sposta e ingrandisci la foto nel riquadro">Centra</button><button type="button" class="cf" onclick="event.stopPropagation();cambiaFoto()" title="Carica una nuova foto della squadra">Cambia foto</button></span>`);
+/* Inquadratura della foto (tabella documenti, chiave "foto_pos": {x,y,z}): punto centrale in % e ingrandimento.
+   Vale su telefono e PC. Si sceglie con "Centra": trascina la foto, cursore per lo zoom, Salva. */
+const FPK='foto_pos';
+const fotoPos=o=>{const r=document.documentElement.style;r.setProperty('--fx',(o.x??50)+'%');r.setProperty('--fy',(o.y??35)+'%');r.setProperty('--fz',o.z??1)};
+async function loadFotoPos(){
+  try{fotoPos(JSON.parse(localStorage.getItem(FPK))||{})}catch(e){}
+  const r=await sb.from('documenti').select('valore').eq('chiave',FPK);
+  try{const o=JSON.parse(r.data?.[0]?.valore||'null');if(o){fotoPos(o);localStorage.setItem(FPK,JSON.stringify(o))}}catch(e){}
+}
+function centraFoto(btn){
+  const t=btn.closest('.foto');if(!t||t.classList.contains('adj'))return;
+  const cs=getComputedStyle(document.documentElement),num=v=>parseFloat(cs.getPropertyValue(v));
+  const o={x:num('--fx')||50,y:isNaN(num('--fy'))?35:num('--fy'),z:num('--fz')||1},prima={...o};
+  const clk=t.onclick;t.onclick=null;t.classList.add('adj');
+  const p=document.createElement('div');p.className='adjp';
+  p.innerHTML=`<span>Trascina la foto per centrarla</span><label>Zoom <input type="range" min="100" max="250" value="${Math.round(o.z*100)}"></label><button type="button">Salva</button><button type="button" class="b2">Annulla</button>`;
+  t.appendChild(p);
+  const fine=async salva=>{
+    t.classList.remove('adj');p.remove();t.onclick=clk;t.onpointerdown=null;
+    if(!salva)return fotoPos(prima);
+    const o2={x:Math.round(o.x),y:Math.round(o.y),z:+o.z.toFixed(2)};localStorage.setItem(FPK,JSON.stringify(o2));
+    const{error}=await sb.from('documenti').upsert({chiave:FPK,valore:JSON.stringify(o2),aggiornato:Date.now()});
+    if(error)alert('Inquadratura salvata solo su questo dispositivo: '+error.message);
+  };
+  p.onclick=e=>e.stopPropagation();p.onpointerdown=e=>e.stopPropagation();
+  p.querySelector('input').oninput=e=>{o.z=e.target.value/100;fotoPos(o)};
+  const[bs,ba]=p.querySelectorAll('button');bs.onclick=()=>fine(true);ba.onclick=()=>fine(false);
+  t.onpointerdown=e=>{
+    if(e.target.closest('.adjp,.cfw'))return;e.preventDefault();
+    const r=t.getBoundingClientRect(),x0=e.clientX,y0=e.clientY,ox=o.x,oy=o.y,k=1.6/o.z;
+    const mv=ev=>{o.x=Math.max(0,Math.min(100,ox-(ev.clientX-x0)/r.width*100*k));o.y=Math.max(0,Math.min(100,oy-(ev.clientY-y0)/r.height*100*k));fotoPos(o)};
+    const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up)};
+    addEventListener('pointermove',mv);addEventListener('pointerup',up);
+  };
+}
 function cambiaFoto(){
   if(RO)return;
   const inp=document.createElement('input');inp.type='file';inp.accept='image/*';

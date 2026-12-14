@@ -47,7 +47,8 @@ textarea{font:16px system-ui;resize:vertical}
 .bar span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bar.w{grid-template-columns:140px 1fr 44px}
 .cr{width:40px;height:40px;object-fit:contain;flex:none;display:inline-flex;align-items:center;justify-content:center}.cr.ini{border-radius:50%;background:var(--bd);color:var(--mu);font-weight:800;font-size:14px}
 .pcard{display:flex;align-items:center;gap:12px}.pcard>div{flex:1;min-width:0}
-.cr.sm{width:30px;height:30px;font-size:11px}.crs{display:flex;gap:8px;margin:6px 0 2px}.nxc{width:52px;height:52px}
+.cr.sm{width:30px;height:30px;font-size:11px}.nxc{width:64px;height:64px;font-size:20px}
+.nxv{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0 6px}.nxt{display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px}.nxt span{font-family:var(--t-fh,inherit);font-weight:800;font-size:22px;line-height:1.05;text-transform:uppercase;overflow-wrap:anywhere}.nxd{display:block;text-align:center}
 .board>div{display:flex;flex-direction:column;align-items:center}.board .bc{width:64px;height:64px;margin-bottom:8px}.board .bc.ini{background:rgba(255,255,255,.12);color:inherit;font-size:20px}
 .nx{border-left:6px solid var(--am)}.nx b{display:block;font-size:20px;margin:2px 0}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}td input[type=checkbox]{margin:auto}.chart{width:100%;height:auto;display:block}
@@ -120,7 +121,8 @@ async function load(){
 const logoOf=p=>D.lo[Loghi.nome(p?.avversario)]||null;
 // Stemma dell'avversaria (o le sue iniziali, se il logo manca) e coppia di stemmi nell'ordine casa-trasferta.
 const crest=(p,c='cr')=>{const l=logoOf(p);return l?`<img class="${c}" src="${l}" alt="">`:`<span class="${c} ini">${esc(Loghi.nome(p.avversario).split(' ').filter(Boolean).slice(0,2).map(w=>w[0]).join('')||'?')}</span>`};
-const crests=(p,c='cr')=>{const m=`<img class="${c}" src="stemma.png" alt="">`,o=crest(p,c);return`<span class="crs">${p.casa_trasferta==='CASA'?m+o:o+m}</span>`};
+// Prossima partita: le due squadre affiancate, ciascuna con il logo sopra e il nome centrato.
+const vsLoghi=p=>{const m=`<div class="nxt"><img class="cr nxc" src="stemma.png" alt=""><span>MALO</span></div>`,o=`<div class="nxt">${crest(p,'cr nxc')}<span>${esc(p.avversario)}</span></div>`;return`<div class="nxv">${p.casa_trasferta==='CASA'?m+o:o+m}</div>`};
 async function salvaLoghi(fn){
   const r=await sb.from('documenti').select('valore').eq('chiave',LOGHI_KEY);let o={};
   try{o=JSON.parse(r.data?.[0]?.valore||'{}')||{}}catch(e){}
@@ -300,7 +302,7 @@ function nextCard(){
   const p=nextP();
   if(!p)return`<div class="card nx"><small>Prossima partita</small><b>Nessuna partita in calendario</b><button class="b2" onclick="goTo('partite')">Apri le partite</button></div>`;
   const q='?partita='+encodeURIComponent(p.id);
-  return`<div class="card nx"><div class="tap" onclick="openP('${p.id}')"><small>Prossima partita</small>${crests(p,'cr nxc')}<b>${esc(vs(p))}</b><span>${fmt(p.data)}${p.ora?', ore '+String(p.ora).slice(0,5):''}, ${p.casa_trasferta==='CASA'?'in casa':'in trasferta'}${p.luogo?', '+esc(p.luogo):''}</span></div><div class="nxb"><a href="${CONV}${q}">${ic('conv')}Convocazione</a><a href="rapporto.html${q}">${ic('rapp')}Rapporto</a><a href="rapporto.html${q}#piazzati">${ic('piaz')}Piazzati</a></div></div>`;
+  return`<div class="card nx"><div class="tap" onclick="openP('${p.id}')"><small>Prossima partita</small>${vsLoghi(p)}<span class="nxd">${fmt(p.data)}${p.ora?', ore '+String(p.ora).slice(0,5):''}, ${p.casa_trasferta==='CASA'?'in casa':'in trasferta'}${p.luogo?', '+esc(p.luogo):''}</span></div><div class="nxb"><a href="${CONV}${q}">${ic('conv')}Convocazione</a><a href="rapporto.html${q}">${ic('rapp')}Rapporto</a><a href="rapporto.html${q}#piazzati">${ic('piaz')}Piazzati</a></div></div>`;
 }
 function importCal(){
   form('Importa calendario',[['testo','Una partita per riga: data; ora; avversario; C (casa) o T (trasferta); campo (facoltativo). Puoi incollare le righe da Excel. Importa solo le partite nuove.','area','13/09/2026;15:00;AVVERSARIO;C;Campo comunale\n20/09/2026;;ALTRA SQUADRA;T']],{},async o=>{

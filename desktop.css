@@ -4,8 +4,19 @@
 .dx,.pz{display:none}
 /* pulsante "Cambia foto" sul riquadro con la foto della squadra (telefono e PC) */
 .foto{position:relative}
-.foto .cf{position:absolute;top:10px;right:10px;margin:0;padding:6px 10px;font-size:12px;border-radius:999px!important;background:#000a!important;color:#fff!important;border:1px solid #fff6!important;backdrop-filter:blur(4px)}
+.foto .cf{margin:0;padding:6px 10px;font-size:12px;border-radius:999px!important;background:#000a!important;color:#fff!important;border:1px solid #fff6!important;backdrop-filter:blur(4px)}
 .foto .cf:hover{background:#000d!important}
+.foto{overflow:hidden;background-image:none!important;touch-action:manipulation}
+.foto .ph{position:absolute;inset:0;background:var(--foto,none) var(--fx,50%) var(--fy,35%)/cover no-repeat;transform:scale(var(--fz,1));transform-origin:var(--fx,50%) var(--fy,35%);pointer-events:none}
+.foto>b,.foto>small{position:relative}
+.foto .cfw{position:absolute;top:10px;right:10px;display:flex;gap:6px;z-index:1}
+.foto .cfw .cf{position:static}
+.foto.adj{cursor:move;touch-action:none;outline:3px solid var(--t-hl,#d6a92f);outline-offset:-3px}
+.foto.adj .cfw,.foto.adj>b,.foto.adj>small{display:none}
+.adjp{position:absolute;left:10px;right:10px;bottom:10px;z-index:2;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:8px 10px;border-radius:10px;background:#000c;color:#fff;font-size:13px;cursor:default}
+.adjp span{flex:1 1 160px}.adjp label{display:flex;align-items:center;gap:6px;margin:0;color:#fff;font-size:13px}
+.adjp input{width:120px;margin:0;padding:0}
+.adjp button{margin:0;padding:6px 12px;font-size:13px;background:#fff!important;color:#000!important}.adjp button.b2{background:transparent!important;color:#fff!important;border:1px solid #fff8!important}
 nav .ic{display:none}
 nav i{font-style:normal}
 
@@ -72,7 +83,7 @@ nav i{font-style:normal}
   .dk>.foto.big{flex:1;width:100%;aspect-ratio:21/9;min-height:260px;max-height:none;padding:22px 24px;background-position:center 35%}
   .dk>.foto.big b{font-size:34px}.dk>.foto.big small{font-size:14px}
   .dash.edit .dk>.foto.big{pointer-events:none}
-  .dk>.foto.big .cf{top:16px;right:16px;padding:8px 14px;font-size:13px}
+  .dk>.foto.big .cfw{top:16px;right:16px}.dk>.foto.big .cf{padding:8px 14px;font-size:13px}
 
   /* --- contenuti su più colonne --- */
   .pg .card{margin-bottom:0}
@@ -109,3 +120,4 @@ nav i{font-style:normal}
   .pg .card>.line h4{margin:0}
   .pg .card>.line>span>.b2,.pg .card>.line>.b2{padding:6px 10px;font-size:13px;margin:2px 0 2px 6px}
 }
+@media (max-width:600px){.adjp{gap:6px 8px;padding:6px 8px;left:6px;right:6px;bottom:6px}.adjp span{display:none}.adjp input{width:90px}}

@@ -17,6 +17,7 @@ h2,h3,h4,h5{margin:0 0 8px}h4{font-size:16px}h5{font-size:13px;color:var(--mu);m
 .board span{font-size:12px;opacity:.7}
 .board .big{font-size:56px}
 .chip{display:inline-block;min-width:30px;text-align:center;padding:3px 8px;border-radius:6px;color:#fff;font-weight:700;margin-right:6px;font-variant-numeric:tabular-nums}
+.st{display:inline-block;font-size:11px;font-weight:700;padding:2px 6px;border-radius:5px;margin-right:4px;border:1px solid var(--bd);color:var(--mu)}.st.T{background:var(--bo);color:var(--bt);border-color:var(--bo)}
 .chip.V{background:var(--V)}.chip.N{background:var(--N)}.chip.P{background:var(--P)}
 button{font:inherit;font-weight:600;border:0;border-radius:8px;padding:10px 14px;background:var(--ac);color:var(--on);cursor:pointer;margin:0 6px 8px 0}
 button.b2{background:transparent;color:var(--ac);border:1px solid var(--ac)}button.red{color:var(--P);border-color:var(--P)}
@@ -195,7 +196,16 @@ function scheda(){
   ${g.ruolo==='PORTIERE'?kCard(g.id):''}
   ${(a=>a.n?`<div class="card"><h4>Allenamenti</h4><div class="line"><span>Presente</span><b>${a.pr} su ${a.n} (${a.pc}%)</b></div><div class="line"><span>Assente</span><b>${a.as}</b></div><div class="line"><span>Allenamento differenziato</span><b>${a.di}</b></div></div>`:'')(atr(g.id))}
   <div class="card"><small>La percentuale è calcolata su ${nPlayed()*DUR} minuti: ${nPlayed()} partite giocate da ${DUR} minuti.</small></div>
+  ${giocate(g.id)}
   <div class="card"><h4>Gol del giocatore</h4>${gl.length?bars(gl,'modo','Modo')+bars(gl,'origine','Origine'):'<span class="mu">Nessun gol segnato.</span>'}</div>`;
+}
+// Elenco delle partite in cui il giocatore è sceso in campo, con titolare o subentrato.
+function giocate(id){
+  const pr=D.pr.filter(x=>x.giocatore_id===id&&x.stato!=='Non entrato'),P=Object.fromEntries(D.p.map(p=>[p.id,p]));
+  const ls=pr.filter(x=>P[x.partita_id]).sort((a,b)=>D.p.indexOf(P[a.partita_id])-D.p.indexOf(P[b.partita_id]));
+  const tit=ls.filter(x=>x.stato==='Titolare').length;
+  return`<div class="card"><h4>Partite giocate</h4>${ls.length?`<p style="margin:0 0 6px"><small>${ls.length} ${ls.length===1?'partita':'partite'}: ${tit} da titolare, ${ls.length-tit} da subentrato.</small></p>`+ls.map(x=>{const p=P[x.partita_id],t=x.stato==='Titolare',gl=D.go.filter(y=>y.partita_id===p.id&&y.giocatore_id===id&&y.tipo==='FATTO').length;
+    return`<div class="line tap" onclick="openP('${p.id}')"><span><span class="st${t?' T':''}">${t?'Titolare':'Subentrato'}</span> ${esc(vs(p))}<br><small>Giornata ${p.giornata??'-'}${p.data?', '+fmt(p.data):''}, ${x.minuti??0}'${gl?', '+(gl===1?'1 gol':gl+' gol'):''}${x.assist?', '+(x.assist===1?'1 assist':x.assist+' assist'):''}${x.giallo?', giallo':''}${x.rosso?', rosso':''}</small></span>${played(p)?`<span class="chip ${res(p)}">${score(p)}</span>`:''}</div>`}).join(''):'<span class="mu">Non ha ancora giocato partite.</span>'}</div>`;
 }
 function analisi(ts){
   const bar=(a,k,l)=>{const m={};a.forEach(x=>{const v=x[k]||'non indicato';m[v]=(m[v]||0)+1});const mx=Math.max(1,...Object.values(m));return`<h5>${l}</h5>`+Object.entries(m).sort((a,b)=>b[1]-a[1]).map(([n,c])=>`<div class="bar"><span>${esc(n)}</span><i style="width:${c/mx*100}%"></i><b>${c}</b></div>`).join('')};
@@ -304,7 +314,7 @@ function repGo(){
     return openRep(`<section>${repHead('Report stagionale')}${rest}</section><section class="pb"><div class="two">${ch}</div>${tabPartite()}</section><section class="pb"><div class="two">${analisi(['FATTO'])}${analisi(['SUBITO'])}</div></section>`)}
   if(t==='part'){const p=D.p.find(x=>x.id===v);if(!p)return alert('Scegli una partita.');return openRep(repHead(esc(vs(p)))+repPartita(p))}
   if(RO)return;
-  if(t==='gio'){const g=D.g.find(x=>x.id===v);if(!g)return alert('Scegli un giocatore.');const o=curG;curG=g.id;const b=scheda().replace(/<button[^>]*>.*?<\/button>/g,'');curG=o;return openRep(repHead('Scheda giocatore: '+esc(g.nome))+b)}
+  if(t==='gio'){const g=D.g.find(x=>x.id===v);if(!g)return alert('Scegli un giocatore.');const o=curG;curG=g.id;const b=scheda().replace(/<button[^>]*>.*?<\/button>/g,'').replace(/ onclick="openP\([^"]*"/g,'');curG=o;return openRep(repHead('Scheda giocatore: '+esc(g.nome))+b)}
   if(t==='rend')return openRep(repHead('Rendimento, portieri e allenamenti')+rend());
 }
 function scaricaExcel(){

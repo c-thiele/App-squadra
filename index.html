@@ -87,13 +87,13 @@ async function boot(){
 }
 function setup(){
   nav.innerHTML='';
-  app.innerHTML=`<form class="card" id="f"><h3>Collega il database</h3><label>Project URL<input name="u" required></label><label>Chiave anon (public)<input name="k" required></label><button>Salva</button></form>`;
-  $('#f').onsubmit=e=>{e.preventDefault();localStorage.setItem('cfg',JSON.stringify({u:e.target.u.value.trim(),k:e.target.k.value.trim()}));boot()};
+  app.innerHTML=`<form class="card" id="f"><h3>Collega il database</h3>${CFG.u?'':'<label>Project URL<input name="u" required placeholder="https://xxxx.supabase.co"></label>'}<label>Chiave anon (public)<input name="k" required></label><button>Salva</button></form>`;
+  $('#f').onsubmit=e=>{e.preventDefault();localStorage.setItem('cfg',JSON.stringify({u:pulisciUrl(e.target.u?.value),k:e.target.k.value.trim()}));boot()};
 }
 function login(){
   nav.innerHTML='';
-  app.innerHTML=`<form class="card" id="f"><h3>Accedi</h3><label>Email<input name="e" type="email" required></label><label>Password<input name="p" type="password" required></label><button>Entra</button>${CFG.u?'':'<button type="button" class="b2" onclick="localStorage.removeItem(\'cfg\');boot()">Cambia database</button>'}</form>`;
-  $('#f').onsubmit=async e=>{e.preventDefault();const{error}=await sb.auth.signInWithPassword({email:e.target.e.value,password:e.target.p.value});error?alert('Accesso non riuscito: '+error.message):boot()};
+  app.innerHTML=`<form class="card" id="f"><h3>Accedi</h3><label>Email<input name="e" type="email" required></label><label>Password<input name="p" type="password" required></label><button>Entra</button>${CFG.u&&CFG.k?'':'<button type="button" class="b2" onclick="localStorage.removeItem(\'cfg\');boot()">Cambia database</button>'}</form>`;
+  $('#f').onsubmit=async e=>{e.preventDefault();const{error}=await sb.auth.signInWithPassword({email:e.target.e.value,password:e.target.p.value});error?alert('Accesso non riuscito: '+(/JSON|<html|fetch/i.test(error.message)?'il database non risponde. Controlla che il progetto Supabase non sia in pausa, poi premi "Cambia database" e reinserisci la chiave anon.':error.message)):boot()};
 }
 async function loadFoto(){
   const set=u=>document.documentElement.style.setProperty('--foto',`url("${u}")`);
@@ -124,7 +124,7 @@ async function setStato(id,v){
 }
 async function cambiaStato(id,v){
   if(RO)return;const g=D.g.find(x=>x.id===id);if(!g)return;
-  const q={archiviato:`Archiviare ${g.nome}? Esce dalla rosa: non si potrà più scegliere in convocazioni, formazioni, gol e allenamenti, ma le sue statistiche restano.`,'':`Mettere ${g.nome} nella rosa della squadra?`}[v];
+  const q={archiviato:`Archiviare ${g.nome}? Esce dalla rosa: non si potrà più scegliere in convocazioni, formazioni, gol e allenamenti, ma le sue statistiche restano.`,'':`Mettere ${g.nome} nella rosa della squadra?`,ospite:`Segnare ${g.nome} come fuori rosa? Resta nelle statistiche e si può ancora scegliere in formazione e nei gol, ma non compare più tra i giocatori della rosa, negli allenamenti e nell'elenco delle convocazioni.`}[v];
   if(!confirm(q))return;
   await db(setStato(id,v));
 }
@@ -227,7 +227,7 @@ function openG(id){tab='giocatori';curG=id;render();scrollTo(0,0)}
 function scheda(){
   const g=D.g.find(x=>x.id===curG);if(!g){curG=null;return giocatori()}
   const s=pstats(g.id),gl=D.go.filter(x=>x.giocatore_id===g.id&&x.tipo==='FATTO');
-  return`<div class="acts"><button class="b2" onclick="curG=null;render()">Torna ai giocatori</button><button class="b2" onclick="editG('${g.id}')">Modifica</button>${RO?'':(isArch(g.id)?'':`<button class="b2" onclick="cambiaStato('${g.id}','archiviato')">Archivia</button>`)+(inRosa(g.id)?'':`<button class="b2" onclick="cambiaStato('${g.id}','')">${isArch(g.id)?'Rimetti in rosa':'Metti in rosa'}</button>`)}</div>
+  return`<div class="acts"><button class="b2" onclick="curG=null;render()">Torna ai giocatori</button><button class="b2" onclick="editG('${g.id}')">Modifica</button>${RO?'':(isArch(g.id)?'':`<button class="b2" onclick="cambiaStato('${g.id}','archiviato')">Archivia</button>`)+(inRosa(g.id)?`<button class="b2" onclick="cambiaStato('${g.id}','ospite')">Segna fuori rosa</button>`:'')+(inRosa(g.id)?'':`<button class="b2" onclick="cambiaStato('${g.id}','')">${isArch(g.id)?'Rimetti in rosa':'Metti in rosa'}</button>`)}</div>
   <div class="sk-top"><div class="card"><h3>${esc(g.nome)}</h3><small>${esc(g.ruolo||'')}</small>${isArch(g.id)?'<p style="margin:6px 0 0"><span class="chip ar">Archiviato</span><small>Non fa più parte della rosa: le statistiche restano.</small></p>':isOsp(g.id)?'<p style="margin:6px 0 0"><span class="chip ar">Fuori rosa</span><small>Aggiunto solo per qualche partita.</small></p>':''}</div>
   <div class="board"><div><b>${s.pres}</b><span>presenze</span></div><div><b>${s.min}</b><span>minuti</span></div><div><b>${pct(s.min)}%</b><span>minuti giocati</span></div></div>
   <div class="board"><div><b>${s.gol}</b><span>gol</span></div><div><b>${s.ass}</b><span>assist</span></div><div><b>${s.tit}</b><span>da titolare</span></div></div></div>

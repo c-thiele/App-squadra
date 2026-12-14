@@ -258,9 +258,16 @@ $('#roster').addEventListener('click',e=>{
 });
 $('#add').onclick=async()=>{
   if(Cloud.online&&!Cloud.readOnly){
-    const n=(prompt('Nome e cognome del nuovo giocatore (viene aggiunto anche alla rosa della squadra):')||'').trim();if(!n)return;
-    const g=await Cloud.nuovoGiocatore(n);if(!g)return;
-    S.players.push({...newP(),nome:n,gid:g.id});
+    const os=GS.filter(g=>g.stato==='ospite');
+    const n=(prompt('Nome e cognome del giocatore da aggiungere:'+(os.length?'\n\nFuori rosa già usati: '+os.map(g=>g.nome).join(', '):''))||'').trim();if(!n)return;
+    let g=GS.find(x=>normName(x.nome)===normName(n));
+    if(g&&S.players.some(p=>p.gid===g.id))return alert(g.nome+' è già nell\'elenco.');
+    if(g&&g.stato==='archiviato')return alert(g.nome+' è archiviato: rimettilo in rosa dalla sua scheda in Giocatori (Home).');
+    if(!g){
+      const rosa=confirm(n+' fa parte della rosa della squadra?\n\nOK = sì, entra nella rosa.\nAnnulla = no, è fuori rosa: solo per questa partita (o per qualche partita), ma conta nelle statistiche.');
+      g=await Cloud.nuovoGiocatore(n,!rosa);if(!g)return;GS.push(g);
+    }
+    S.players.push({...newP(),nome:g.nome,gid:g.id});
   }else S.players.push(newP());
   save();roster();
 };
@@ -368,7 +375,10 @@ async function linkRosa(){
   S.players.forEach(p=>{if(p.gid&&ids.has(p.gid))used.add(p.gid);else delete p.gid});
   S.players.forEach(p=>{if(!p.gid){const g=matchGiocatore(p.nome,GS,used);if(g){p.gid=g.id;used.add(g.id)}}});
   S.players=S.players.filter(p=>p.gid||p.nome.trim()||p.ruolo.trim()||p.note.trim());
-  GS.forEach(g=>{if(!used.has(g.id))S.players.push({convocato:false,nome:g.nome,ruolo:g.ruolo||'',note:'',gid:g.id})});
+  // archiviati e fuori rosa restano solo se sono convocati in questa partita
+  const st=Object.fromEntries(GS.map(g=>[g.id,g.stato]));
+  S.players=S.players.filter(p=>!p.gid||!st[p.gid]||p.convocato!==false);
+  GS.forEach(g=>{if(!used.has(g.id)&&!g.stato)S.players.push({convocato:false,nome:g.nome,ruolo:g.ruolo||'',note:'',gid:g.id})});
   S.players.forEach(p=>{const g=p.gid&&GS.find(x=>x.id===p.gid);if(g&&!p.ruolo&&g.ruolo)p.ruolo=g.ruolo});
 }
 function fillPartite(){

@@ -88,23 +88,36 @@ const Cloud = (() => {
       timers[k] = setTimeout(() => push(k), 900);
     },
 
-    // Rosa dal database (tabella giocatori). [] se non disponibile.
+    // Tutti i giocatori dal database (tabella giocatori). [] se non disponibile.
+    // Ognuno ha "stato": '' se è in rosa, 'ospite' se è fuori rosa (aggiunto per qualche partita),
+    // 'archiviato' se non fa più parte della rosa. Lo stato sta nella tabella documenti, chiave "rosa_stato".
     async giocatori(){
       if (!on) return [];
-      const { data } = await sb.from('giocatori').select('id,nome,ruolo').range(0, 9999);
-      return (data || []).sort((a, b) => a.nome.localeCompare(b.nome));
+      const [{ data }, st] = await Promise.all([sb.from('giocatori').select('id,nome,ruolo').range(0, 9999), this.stati()]);
+      return (data || []).map(g => ({ ...g, stato: st[g.id] || '' })).sort((a, b) => a.nome.localeCompare(b.nome));
+    },
+    async stati(){
+      if (!on) return {};
+      const { data } = await sb.from('documenti').select('valore').eq('chiave', 'rosa_stato');
+      try { return JSON.parse(data?.[0]?.valore || '{}') || {}; } catch(e){ return {}; }
     },
     async partite(){
       if (!on) return [];
       const { data } = await sb.from('partite').select('*').range(0, 9999);
       return (data || []).sort((a, b) => (a.data || '').localeCompare(b.data || '') || (a.giornata || 0) - (b.giornata || 0));
     },
-    async nuovoGiocatore(nome){
+    // ospite = true: giocatore fuori rosa, aggiunto solo per qualche partita.
+    async nuovoGiocatore(nome, ospite){
       if (!on || ro) return null;
       const g = { id: crypto.randomUUID().slice(0, 8), nome };
       const { error } = await sb.from('giocatori').insert(g);
       if (error){ banner('Giocatore non salvato nella rosa: ' + error.message); return null; }
-      return g;
+      if (ospite){
+        const st = await this.stati(); st[g.id] = 'ospite';
+        const r = await sb.from('documenti').upsert({ chiave:'rosa_stato', valore:JSON.stringify(st), aggiornato:Date.now() });
+        if (r.error) banner('Giocatore salvato, ma non segnato come fuori rosa: ' + r.error.message);
+      }
+      return { ...g, stato: ospite ? 'ospite' : '' };
     },
     banner
   };

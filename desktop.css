@@ -1,0 +1,103 @@
+/* ===== VERSIONE PC: layout per schermi larghi (dai 1024 pixel in su) =====
+   Sul telefono non cambia nulla: qui sotto solo cosa nascondere fuori dal PC.
+   Sul PC: menu laterale con tutte le sezioni, contenuti su più colonne, panoramica in Home. */
+.dx,.pz{display:none}
+nav .ic{display:none}
+nav i{font-style:normal}
+
+@media screen and (min-width:1024px){
+  nav>.dx{display:flex}nav i.dx{display:inline}.mo{display:none}
+  body{padding:0 0 0 248px}
+  main{max-width:1320px;padding:24px 32px 48px}
+
+  /* --- menu laterale --- */
+  nav{top:0;bottom:0;right:auto;width:248px;flex-direction:column;align-items:stretch;gap:2px;padding:0 12px 16px;overflow-y:auto;border-top:0;border-right:1px solid var(--t-ln,var(--bd))}
+  [data-pg=home] nav{background:linear-gradient(180deg,var(--t-hd2,var(--bo)),var(--t-hd,var(--bo)));border-top:0;backdrop-filter:none}
+  nav .ic{display:block;width:24px;height:24px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  nav .ic .f{fill:currentColor;stroke:none}nav .ic .t{stroke-opacity:.45}
+  nav button,nav a{flex:none;display:flex;align-items:center;gap:12px;width:100%;margin:0;padding:9px 12px;border-radius:8px!important;background:transparent;color:#ffffffb3!important;text-align:left;text-decoration:none;font:600 15px system-ui,sans-serif;letter-spacing:0;text-transform:none;box-shadow:none!important}
+  [data-pg=home] nav button,[data-pg=home] nav a{font-family:var(--t-fh);font-size:18px;text-transform:uppercase;letter-spacing:.04em}
+  nav button:hover,nav a:hover{background:#ffffff14;color:#fff!important}
+  nav button.on{background:#ffffff1a;color:#fff!important;box-shadow:inset 3px 0 var(--t-hl,var(--am))!important}
+  nav button.on .ic{stroke:var(--t-hl,var(--am))}nav button.on .ic .f{fill:var(--t-hl,var(--am))}
+  .sb-brand{display:flex!important;align-items:center;gap:12px;padding:22px 6px 18px;margin-bottom:8px;border-bottom:1px solid #ffffff1f;color:#fff;position:relative}
+  .sb-brand img{height:58px;width:auto}
+  .sb-brand b{display:block;font:800 26px/1 var(--t-fh,system-ui);text-transform:uppercase;letter-spacing:.02em}
+  .sb-brand small{color:var(--t-hl,var(--am));font-weight:600;font-size:12px;letter-spacing:.04em}
+  .sb-tema{position:absolute;right:0;top:8px}.sb-tema .tema-btn{transform:scale(.85)}
+  .sb-sep{padding:16px 12px 6px;color:#ffffff73;font:700 11px system-ui;text-transform:uppercase;letter-spacing:.12em}
+  .sb-end{flex-direction:column;margin-top:auto;padding:16px 6px 0;border-top:1px solid #ffffff1f}
+  .sb-end small{display:block;color:#ffffffa0;margin-bottom:8px}
+  .sb-end button.b2{color:#fff!important;border:1px solid #ffffff4d!important;justify-content:center;font-family:system-ui!important;font-size:14px!important;text-transform:none!important}
+
+  /* --- testate --- */
+  .hero{padding:26px 28px;margin-bottom:18px}.hero img{height:96px}
+  .hero .tema-btn{display:none}
+  .top{margin-bottom:16px}.top>.b2{display:none}
+  [data-pg=home] .top h2{font-size:34px}
+
+  /* --- Home: prossima partita + panoramica --- */
+  .dash{display:grid;grid-template-columns:repeat(12,1fr);gap:16px;margin-bottom:16px;align-items:stretch}
+  .dash{grid-auto-flow:row dense}
+  .dk{grid-column:span var(--sp,4);display:flex;flex-direction:column;min-width:0}
+  .dk>.card{margin:0;flex:1}
+  .dk>.nx{display:flex;flex-direction:column;justify-content:space-between}
+  .dk>.nx b{font-size:40px!important}
+  .dk>.nx .nxb{gap:10px}.dk>.nx .nxb a{padding:16px 6px;font-size:15px}
+  .dash-h{display:flex!important;align-items:center;gap:10px;justify-content:flex-end;margin:-6px 0 10px}
+  .dash-h button{margin:0;padding:6px 12px;font-size:13px}.dash-h small{margin-right:auto;order:-1}
+  .dash.edit .dk{outline:2px dashed var(--t-hl,var(--am));outline-offset:3px;border-radius:var(--t-r,10px);cursor:grab}
+  .dash.edit .dk .card{pointer-events:none;user-select:none}
+  .dk-bar{display:flex;align-items:center;gap:6px;margin-bottom:6px}
+  .dk-bar button{margin:0;padding:4px 10px;font-size:12px;background:var(--t-hd,var(--bo));color:var(--t-on-hd,#fff)}
+  .dk-h{font-size:20px;line-height:1;color:var(--mu);cursor:grab;padding:0 4px}
+  .pz{display:block}.dk.pz{display:flex}
+  .pz .chart{max-height:220px}
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:6px 0 10px}
+  .kpi{background:var(--t-sf2,var(--bg));border-radius:calc(var(--t-r,10px) - 2px);padding:10px 8px;text-align:center}
+  .kpi b{display:block;font:800 32px/1 var(--t-fh,system-ui);font-variant-numeric:tabular-nums}
+  .kpi span{font-size:11px;color:var(--mu);text-transform:uppercase;letter-spacing:.06em;font-weight:700}
+  .kpi.hl{background:var(--t-hd,var(--bo));color:var(--t-on-hd,#fff)}.kpi.hl span{color:var(--t-hl,var(--am))}
+  .kpi.V b{color:var(--V)}.kpi.N b{color:var(--N)}.kpi.P b{color:var(--P)}
+  .pz .line h4{margin:0}.pz .line .b2{margin:0;padding:5px 10px;font-size:13px}
+  .pz .bar.w{grid-template-columns:150px 1fr 44px;padding:4px 0}
+  /* le sezioni sono già nel menu laterale: in Home restano solo i riquadri con le foto */
+  [data-pg=home] .pg-home>.grid{grid-template-columns:repeat(4,1fr);gap:16px}
+  .pg-home>.grid>.tile:not(.foto){display:none}
+  .pg-home>.grid>.foto{grid-column:1/-1;aspect-ratio:auto;min-height:150px;max-height:none}
+
+  /* --- contenuti su più colonne --- */
+  .pg .card{margin-bottom:0}
+  .lst{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px;margin-top:8px}
+  .duo{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start;margin-bottom:16px}
+  .acts{display:flex;flex-wrap:wrap;margin-bottom:8px}
+  .ptit{font:800 40px/1.1 var(--t-fh,system-ui)!important;text-transform:uppercase;margin:4px 0 16px!important}
+  .pg-partite.sub>.duo:first-of-type .card:only-child{grid-column:1/-1}
+  .pg-partite.sub .board{margin-bottom:16px}
+  .pg-stat,.pg-rend,.pg-rep{display:grid;grid-template-columns:repeat(6,1fr);gap:16px;align-items:start}
+  .pg-stat>*,.pg-rend>*,.pg-rep>*{grid-column:span 3;margin:0!important}
+  .pg-stat>.card{grid-column:span 2}.pg-stat>.card:has(.chart){grid-column:span 3}
+  .sk-top{display:grid;grid-template-columns:1fr 1.4fr 1.4fr;gap:16px;margin-bottom:16px}
+  .sk-top>*{margin:0!important}.sk-top>.card{display:flex;flex-direction:column;justify-content:center}
+  .sk-top h3{font-size:32px!important;text-transform:uppercase;line-height:1}
+  .sk-body{columns:2;column-gap:16px}.sk-body>*{break-inside:avoid;margin:0 0 16px!important;display:inline-block;width:100%}
+  .pg-giocatori:not(.sub)>.card,.pg-giocatori:not(.sub)>details{margin-bottom:16px}
+  .pg-giocatori td,.pg-giocatori th{padding:9px 10px}
+  .an{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:28px;align-items:start}
+  .pg-fatti .card,.pg-subiti .card{padding:20px}
+  .pg-allen.sub{max-width:900px}
+  .board{padding:20px}
+
+  /* finestre di modifica al centro */
+  .modal{align-items:center}
+  .sheet{border-radius:14px;max-width:600px;padding:22px}
+}
+@media screen and (min-width:1024px) and (max-width:1279px){
+  .dk{grid-column:span 6}.dk[style*="--sp:12"]{grid-column:1/-1}
+  .pg-stat>.card{grid-column:span 3}
+}
+@media print{nav{display:none!important}body{padding:0!important}}
+@media screen and (min-width:1024px){
+  .pg .card>.line h4{margin:0}
+  .pg .card>.line>span>.b2,.pg .card>.line>.b2{padding:6px 10px;font-size:13px;margin:2px 0 2px 6px}
+}

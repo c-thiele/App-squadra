@@ -61,7 +61,7 @@ h4{break-after:avoid}.bar,tr{break-inside:avoid}
 .board b{font-size:26px}.board .big{font-size:40px}
 }
 @media screen{.rv .pb{border-top:1px dashed #bbb;margin-top:16px;padding-top:12px}}
-</style><link rel="stylesheet" href="tema.css"><script src="tema.js"></script></head><body>
+</style><link rel="stylesheet" href="tema.css"><link rel="stylesheet" href="desktop.css"><script src="tema.js"></script></head><body>
 <main id="app"></main><nav id="nav"></nav>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
@@ -168,19 +168,19 @@ function stat(){
 }
 
 function partite(){
-  return`<button onclick="editP()">Nuova partita</button><button class="b2" onclick="importCal()">Importa calendario</button>`+D.p.map(p=>`<div class="card tap" onclick="cur='${p.id}';render()"><div class="line"><b>${esc(vs(p))}</b>${played(p)?`<span class="chip ${res(p)}">${score(p)}</span>`:`<small>${p.data&&p.data>=today()?'da giocare':'da inserire'}</small>`}</div><small>Giornata ${p.giornata??'-'}, ${p.data||'data da definire'}${p.ora?' '+p.ora:''}, ${p.casa_trasferta==='CASA'?'in casa':'in trasferta'}</small></div>`).join('');
+  return`<button onclick="editP()">Nuova partita</button><button class="b2" onclick="importCal()">Importa calendario</button><div class="lst">`+D.p.map(p=>`<div class="card tap" onclick="cur='${p.id}';render()"><div class="line"><b>${esc(vs(p))}</b>${played(p)?`<span class="chip ${res(p)}">${score(p)}</span>`:`<small>${p.data&&p.data>=today()?'da giocare':'da inserire'}</small>`}</div><small>Giornata ${p.giornata??'-'}, ${p.data||'data da definire'}${p.ora?' '+p.ora:''}, ${p.casa_trasferta==='CASA'?'in casa':'in trasferta'}</small></div>`).join('')+'</div>';
 }
 function detail(){
   const p=D.p.find(x=>x.id===cur);if(!p){cur=null;return partite()}
   const pr=D.pr.filter(x=>x.partita_id===p.id).sort((a,b)=>(a.numero||99)-(b.numero||99));
   const go=D.go.filter(x=>x.partita_id===p.id).sort((a,b)=>(a.tempo==='ST')-(b.tempo==='ST')||a.minuto-b.minuto);
-  return`<button class="b2" onclick="cur=null;render()">Torna alle partite</button><button class="b2" onclick="editP('${p.id}')">Modifica partita</button>
-  <h3 style="margin:6px 0 10px">${esc(vs(p))}</h3>
-  <div class="card tap" onclick="editP('${p.id}')"><b>${p.data?fmt(p.data):'Data da definire'}${p.ora?', ore '+p.ora:''}</b><br><small>${p.casa_trasferta==='CASA'?'In casa':'In trasferta'}${p.luogo?', '+esc(p.luogo):''}${RO?'':'. Tocca per modificare data, ora e campo.'}</small></div>
-  ${(tw=>tw?`<div class="card tap" onclick="openP('${tw.id}')"><small>${(tw.data||'')<(p.data||'')?'Gara di andata':'Gara di ritorno'}</small><div class="line"><span>${tw.data?fmt(tw.data):''}, ${tw.casa_trasferta==='CASA'?'in casa':'in trasferta'}</span>${played(tw)?`<span class="chip ${res(tw)}">${score(tw)}</span>`:'<small>da giocare</small>'}</div></div>`:'')(twin(p))}
+  return`<div class="acts"><button class="b2" onclick="cur=null;render()">Torna alle partite</button><button class="b2" onclick="editP('${p.id}')">Modifica partita</button></div>
+  <h3 class="ptit" style="margin:6px 0 10px">${esc(vs(p))}</h3>
+  <div class="duo"><div class="card tap" onclick="editP('${p.id}')"><b>${p.data?fmt(p.data):'Data da definire'}${p.ora?', ore '+p.ora:''}</b><br><small>${p.casa_trasferta==='CASA'?'In casa':'In trasferta'}${p.luogo?', '+esc(p.luogo):''}${RO?'':'. Tocca per modificare data, ora e campo.'}</small></div>
+  ${(tw=>tw?`<div class="card tap" onclick="openP('${tw.id}')"><small>${(tw.data||'')<(p.data||'')?'Gara di andata':'Gara di ritorno'}</small><div class="line"><span>${tw.data?fmt(tw.data):''}, ${tw.casa_trasferta==='CASA'?'in casa':'in trasferta'}</span>${played(tw)?`<span class="chip ${res(tw)}">${score(tw)}</span>`:'<small>da giocare</small>'}</div></div>`:'')(twin(p))}</div>
   ${boardP(p)}
-  <div class="card"><div class="line"><h4>Gol</h4><button class="b2" onclick="editGol('${p.id}')">Aggiungi gol</button></div>${go.map(x=>`<div class="line tap" onclick="editGol('${p.id}','${x.id}')"><span>${x.minuto??''}' ${x.tempo||''}, ${x.tipo==='FATTO'?esc(gname(x.giocatore_id)):'subito'}</span><small>${[x.modo,x.zona,x.origine].filter(Boolean).join(', ')}</small></div>`).join('')||'<span class="mu">Nessun gol registrato.</span>'}</div>
-  <div class="card"><div class="line"><h4>Formazione</h4><span><button class="b2 ed" onclick="addConv('${p.id}')">Aggiungi i convocati</button><button class="b2" onclick="editPr('${p.id}')">Aggiungi giocatore</button><button class="b2 ed" onclick="fuoriRosa('${p.id}')">Fuori rosa</button></span></div>${(n=>n&&n!==11?`<p style="margin:0 0 6px"><small><b>Titolari: ${n} su 11.</b></small></p>`:'')(pr.filter(x=>x.stato==='Titolare').length)}${pr.map(x=>`<div class="line tap" onclick="editPr('${p.id}','${x.id}')"><span>${x.numero??''} ${esc(gname(x.giocatore_id))}</span><small>${x.stato}, ${x.minuti}'${x.giallo?', giallo':''}${x.rosso?', rosso':''}${x.assist?', assist '+x.assist:''}</small></div>`).join('')||'<span class="mu">Nessun giocatore inserito.</span>'}</div>`;
+  <div class="duo"><div class="card"><div class="line"><h4>Gol</h4><button class="b2" onclick="editGol('${p.id}')">Aggiungi gol</button></div>${go.map(x=>`<div class="line tap" onclick="editGol('${p.id}','${x.id}')"><span>${x.minuto??''}' ${x.tempo||''}, ${x.tipo==='FATTO'?esc(gname(x.giocatore_id)):'subito'}</span><small>${[x.modo,x.zona,x.origine].filter(Boolean).join(', ')}</small></div>`).join('')||'<span class="mu">Nessun gol registrato.</span>'}</div>
+  <div class="card"><div class="line"><h4>Formazione</h4><span><button class="b2 ed" onclick="addConv('${p.id}')">Aggiungi i convocati</button><button class="b2" onclick="editPr('${p.id}')">Aggiungi giocatore</button><button class="b2 ed" onclick="fuoriRosa('${p.id}')">Fuori rosa</button></span></div>${(n=>n&&n!==11?`<p style="margin:0 0 6px"><small><b>Titolari: ${n} su 11.</b></small></p>`:'')(pr.filter(x=>x.stato==='Titolare').length)}${pr.map(x=>`<div class="line tap" onclick="editPr('${p.id}','${x.id}')"><span>${x.numero??''} ${esc(gname(x.giocatore_id))}</span><small>${x.stato}, ${x.minuti}'${x.giallo?', giallo':''}${x.rosso?', rosso':''}${x.assist?', assist '+x.assist:''}</small></div>`).join('')||'<span class="mu">Nessun giocatore inserito.</span>'}</div></div>`;
 }
 // Porta i convocati della pagina Convocazioni nella formazione della partita (come "Non entrato").
 async function addConv(pid){
@@ -227,15 +227,15 @@ function openG(id){tab='giocatori';curG=id;render();scrollTo(0,0)}
 function scheda(){
   const g=D.g.find(x=>x.id===curG);if(!g){curG=null;return giocatori()}
   const s=pstats(g.id),gl=D.go.filter(x=>x.giocatore_id===g.id&&x.tipo==='FATTO');
-  return`<button class="b2" onclick="curG=null;render()">Torna ai giocatori</button><button class="b2" onclick="editG('${g.id}')">Modifica</button>${RO?'':(isArch(g.id)?'':`<button class="b2" onclick="cambiaStato('${g.id}','archiviato')">Archivia</button>`)+(inRosa(g.id)?`<button class="b2" onclick="cambiaStato('${g.id}','ospite')">Segna fuori rosa</button>`:'')+(inRosa(g.id)?'':`<button class="b2" onclick="cambiaStato('${g.id}','')">${isArch(g.id)?'Rimetti in rosa':'Metti in rosa'}</button>`)}
-  <div class="card"><h3>${esc(g.nome)}</h3><small>${esc(g.ruolo||'')}</small>${isArch(g.id)?'<p style="margin:6px 0 0"><span class="chip ar">Archiviato</span><small>Non fa più parte della rosa: le statistiche restano.</small></p>':isOsp(g.id)?'<p style="margin:6px 0 0"><span class="chip ar">Fuori rosa</span><small>Aggiunto solo per qualche partita.</small></p>':''}</div>
+  return`<div class="acts"><button class="b2" onclick="curG=null;render()">Torna ai giocatori</button><button class="b2" onclick="editG('${g.id}')">Modifica</button>${RO?'':(isArch(g.id)?'':`<button class="b2" onclick="cambiaStato('${g.id}','archiviato')">Archivia</button>`)+(inRosa(g.id)?`<button class="b2" onclick="cambiaStato('${g.id}','ospite')">Segna fuori rosa</button>`:'')+(inRosa(g.id)?'':`<button class="b2" onclick="cambiaStato('${g.id}','')">${isArch(g.id)?'Rimetti in rosa':'Metti in rosa'}</button>`)}</div>
+  <div class="sk-top"><div class="card"><h3>${esc(g.nome)}</h3><small>${esc(g.ruolo||'')}</small>${isArch(g.id)?'<p style="margin:6px 0 0"><span class="chip ar">Archiviato</span><small>Non fa più parte della rosa: le statistiche restano.</small></p>':isOsp(g.id)?'<p style="margin:6px 0 0"><span class="chip ar">Fuori rosa</span><small>Aggiunto solo per qualche partita.</small></p>':''}</div>
   <div class="board"><div><b>${s.pres}</b><span>presenze</span></div><div><b>${s.min}</b><span>minuti</span></div><div><b>${pct(s.min)}%</b><span>minuti giocati</span></div></div>
-  <div class="board"><div><b>${s.gol}</b><span>gol</span></div><div><b>${s.ass}</b><span>assist</span></div><div><b>${s.tit}</b><span>da titolare</span></div></div>
-  ${g.ruolo==='PORTIERE'?kCard(g.id):''}
+  <div class="board"><div><b>${s.gol}</b><span>gol</span></div><div><b>${s.ass}</b><span>assist</span></div><div><b>${s.tit}</b><span>da titolare</span></div></div></div>
+  <div class="sk-body">${g.ruolo==='PORTIERE'?kCard(g.id):''}
   ${(a=>a.n?`<div class="card"><h4>Allenamenti</h4><div class="line"><span>Presente</span><b>${a.pr} su ${a.n} (${a.pc}%)</b></div><div class="line"><span>Assente</span><b>${a.as}</b></div><div class="line"><span>Allenamento differenziato</span><b>${a.di}</b></div></div>`:'')(atr(g.id))}
   <div class="card"><small>La percentuale è calcolata su ${nPlayed()*DUR} minuti: ${nPlayed()} partite giocate da ${DUR} minuti.</small></div>
   ${giocate(g.id)}
-  <div class="card"><h4>Gol del giocatore</h4>${gl.length?bars(gl,'modo','Modo')+bars(gl,'origine','Origine'):'<span class="mu">Nessun gol segnato.</span>'}</div>`;
+  <div class="card"><h4>Gol del giocatore</h4>${gl.length?bars(gl,'modo','Modo')+bars(gl,'origine','Origine'):'<span class="mu">Nessun gol segnato.</span>'}</div></div>`;
 }
 // Elenco delle partite in cui il giocatore è sceso in campo, con titolare o subentrato.
 function giocate(id){
@@ -247,7 +247,7 @@ function giocate(id){
 }
 function analisi(ts){
   const bar=(a,k,l)=>{const m={};a.forEach(x=>{const v=x[k]||'non indicato';m[v]=(m[v]||0)+1});const mx=Math.max(1,...Object.values(m));return`<h5>${l}</h5>`+Object.entries(m).sort((a,b)=>b[1]-a[1]).map(([n,c])=>`<div class="bar"><span>${esc(n)}</span><i style="width:${c/mx*100}%"></i><b>${c}</b></div>`).join('')};
-  return ts.map(t=>{const a=D.go.filter(x=>x.tipo===t);return`<div class="card"><h4>Gol ${t==='FATTO'?'fatti':'subiti'}: ${a.length}</h4>${a.length?'<h5>Zona</h5>'+fieldSVG(zc(a),0,false)+minBars(a)+bar(a,'tempo','Tempo')+bar(a,'modo','Modo')+bar(a,'origine','Origine'):'<span class="mu">Nessun dato.</span>'}</div>`}).join('');
+  return ts.map(t=>{const a=D.go.filter(x=>x.tipo===t);return`<div class="card"><h4>Gol ${t==='FATTO'?'fatti':'subiti'}: ${a.length}</h4>${a.length?'<div class="an"><div><h5>Zona</h5>'+fieldSVG(zc(a),0,false)+'</div><div>'+minBars(a)+bar(a,'tempo','Tempo')+bar(a,'modo','Modo')+bar(a,'origine','Origine')+'</div></div>':'<span class="mu">Nessun dato.</span>'}</div>`}).join('');
 }
 function altro(){return`<div class="card"><button onclick="exp()">Esporta i dati</button><button class="b2" onclick="sb.auth.signOut().then(()=>location.reload())">Esci</button></div>`}
 function exp(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(D,null,1)],{type:'application/json'}));a.download='squadra-'+today()+'.json';a.click();localStorage.setItem('bk',Date.now())}
@@ -293,7 +293,7 @@ function lineSVG(vals){
   return`<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Grafico"><line x1="${pl}" x2="${W-8}" y1="${y(0)}" y2="${y(0)}" stroke="var(--bd)"/><text x="2" y="${y(mx)+4}" font-size="10" fill="var(--mu)">${mx}</text><text x="2" y="${y(mn)+4}" font-size="10" fill="var(--mu)">${mn}</text><polyline points="${vals.map((v,i)=>x(i).toFixed(1)+','+y(v).toFixed(1)).join(' ')}" fill="none" stroke="var(--ac)" stroke-width="2.5"/>${vals.map((v,i)=>`<circle cx="${x(i).toFixed(1)}" cy="${y(v).toFixed(1)}" r="3.5" fill="var(--ac)"/>`).join('')}<text x="${pl}" y="${H-4}" font-size="10" fill="var(--mu)">1ª</text><text x="${W-8}" y="${H-4}" font-size="10" fill="var(--mu)" text-anchor="end">${n}ª</text></svg>`;
 }
 function allenamenti(){
-  return`<button class="ed" onclick="cur='new';render()">Nuovo allenamento</button>`+D.al.slice().sort((a,b)=>(b.numero||0)-(a.numero||0)).map(a=>{const r=D.pa.filter(x=>x.allenamento_id===a.id),as=r.filter(x=>x.stato==='assente').length,di=r.filter(x=>x.stato==='differenziato').length;return`<div class="card tap" onclick="cur='${a.id}';render()"><div class="line"><b>Allenamento ${a.numero??''}</b><small>${a.data?fmt(a.data):''}</small></div><small>${D.g.length-as-di} presenti, ${as} assenti, ${di} differenziato</small></div>`}).join('')||'<div class="card mu">Nessun allenamento registrato.</div>';
+  return`<button class="ed" onclick="cur='new';render()">Nuovo allenamento</button><div class="lst">`+(D.al.slice().sort((a,b)=>(b.numero||0)-(a.numero||0)).map(a=>{const r=D.pa.filter(x=>x.allenamento_id===a.id),as=r.filter(x=>x.stato==='assente').length,di=r.filter(x=>x.stato==='differenziato').length;return`<div class="card tap" onclick="cur='${a.id}';render()"><div class="line"><b>Allenamento ${a.numero??''}</b><small>${a.data?fmt(a.data):''}</small></div><small>${D.g.length-as-di} presenti, ${as} assenti, ${di} differenziato</small></div>`}).join('')||'<div class="card mu">Nessun allenamento registrato.</div>')+'</div>';
 }
 function allenDetail(){
   const a=cur==='new'?{id:'new',numero:Math.max(0,...D.al.map(x=>x.numero||0))+1,data:today()}:D.al.find(x=>x.id===cur);
@@ -411,22 +411,76 @@ const IC={
  rapp:'<path d="M13 12h15v6h-8.6A7 7 0 1 1 13 12z"/><circle class="f" cx="13" cy="19" r="2"/><path class="t" d="M8 13C5 9 6 5 10 4"/><path d="M22 12v-2"/>',
 
  piaz:'<path d="M9 27V5"/><path class="f" d="M9 5l11 4-11 4z"/><path d="M4 22a5 5 0 0 1 5 5M4 27h24"/><circle cx="22" cy="22" r="2.8"/><path class="t" d="M12 20c3-3 6-3 8-1"/>',
- rep:'<path d="M9 4h10l6 6v18H9z"/><path d="M19 4v6h6M17 14v9M13 19l4 4 4-4"/>'
+ rep:'<path d="M9 4h10l6 6v18H9z"/><path d="M19 4v6h6M17 14v9M13 19l4 4 4-4"/>',
+ home:'<path d="M16 3l11 4v9c0 6.5-4.8 11-11 13-6.2-2-11-6.5-11-13V7z"/><path class="f" d="M16 10l1.6 3.7h4l-3.2 2.4 1.2 3.9-3.6-2.3-3.6 2.3 1.2-3.9-3.2-2.4h4z"/>',
+ giocatori:'<circle cx="12" cy="11" r="4.2"/><path d="M4 27c0-5.2 3.6-8.4 8-8.4s8 3.2 8 8.4"/><circle class="t" cx="22.5" cy="10" r="3.3"/><path class="t" d="M21.5 17.6c4 0 6.8 2.7 6.8 7.4"/>'
 };
 const ic=k=>IC[k]?`<svg class="ic" viewBox="0 0 32 32" aria-hidden="true">${IC[k]}</svg>`:'';
 function menu(){
   const t={V:0,N:0,P:0};D.p.filter(played).forEach(p=>t[res(p)]++);
   const n=k=>D.go.filter(x=>x.tipo===k).length;
   const c=[['giocatori','Giocatori',D.g.filter(g=>inRosa(g.id)).length+' in rosa'],['partite','Partite',D.p.length+' in archivio'],['stat','Statistiche squadra',`${t.V}V ${t.N}N ${t.P}P`],['rend','Rendimento giocatori','minuti, gol e assist'],['allen','Allenamenti',D.al.length+' registrati'],['fatti','Analisi gol fatti',n('FATTO')+' gol'],['subiti','Analisi gol subiti',n('SUBITO')+' gol']];
-  return nextCard()+`<div class="grid">${c.map(([k,a,s])=>`<button class="tile${k==='giocatori'?' foto':''}" onclick="goTo('${k}')">${k==='giocatori'?'':ic(k)}<b>${a}</b><small>${s}</small></button>`).join('')}<a class="tile" href="${CONV}">${ic('conv')}<b>Convocazioni</b><small>Foglio convocati</small></a><a class="tile" href="rapporto.html">${ic('rapp')}<b>Rapporto di gara</b><small>Foglio da stampare</small></a><a class="tile" href="rapporto.html#piazzati">${ic('piaz')}<b>Calci piazzati</b><small>Posizioni e schemi</small></a><button class="tile" onclick="goTo('rep')">${ic('rep')}<b>Report e dati</b><small>PDF ed Excel</small></button></div><div class="row" style="margin-top:16px">${RO?'':'<button class="b2" onclick="exp();render()">Esporta i dati</button>'}<button class="b2" onclick="sb.auth.signOut().then(()=>location.reload())">Esci</button></div>${bkNote()}`;
+  return dash()+`<div class="grid">${c.map(([k,a,s])=>`<button class="tile${k==='giocatori'?' foto':''}" onclick="goTo('${k}')">${k==='giocatori'?'':ic(k)}<b>${a}</b><small>${s}</small></button>`).join('')}<a class="tile" href="${CONV}">${ic('conv')}<b>Convocazioni</b><small>Foglio convocati</small></a><a class="tile" href="rapporto.html">${ic('rapp')}<b>Rapporto di gara</b><small>Foglio da stampare</small></a><a class="tile" href="rapporto.html#piazzati">${ic('piaz')}<b>Calci piazzati</b><small>Posizioni e schemi</small></a><button class="tile" onclick="goTo('rep')">${ic('rep')}<b>Report e dati</b><small>PDF ed Excel</small></button></div><div class="row" style="margin-top:16px">${RO?'':'<button class="b2" onclick="exp();render()">Esporta i dati</button>'}<button class="b2" onclick="sb.auth.signOut().then(()=>location.reload())">Esci</button></div>${bkNote()}`;
 }
 const T={home:['Home',menu],partite:['Partite',()=>cur?detail():partite()],giocatori:['Giocatori',()=>curG?scheda():giocatori()],stat:['Statistiche squadra',stat],rend:['Rendimento giocatori',rend],allen:['Allenamenti',()=>cur?allenDetail():allenamenti()],rep:['Report e dati',repPage],fatti:['Analisi gol fatti',()=>analisi(['FATTO'])],subiti:['Analisi gol subiti',()=>analisi(['SUBITO'])]};
 function goTo(k){tab=k;cur=null;curG=null;render();scrollTo(0,0)}
 let last='';const sig=()=>tab+'|'+cur+'|'+curG;
+// Panoramica della stagione (Home): sul PC accanto alla prossima partita, sul telefono nascosta (desktop.css).
+function pano(){
+  const P=D.p.filter(played),t={V:0,N:0,P:0,gf:0,gs:0,ci:0};
+  P.forEach(p=>{t[res(p)]++;t.gf+=p.gol_fatti;t.gs+=p.gol_subiti;if(p.gol_subiti===0)t.ci++});
+  const pt=t.V*3+t.N,d=t.gf-t.gs;
+  const ord=P.slice().sort((a,b)=>(a.data||'').localeCompare(b.data||''));let sp=0;const cp=ord.map(p=>sp+=p.gol_fatti>p.gol_subiti?3:p.gol_fatti===p.gol_subiti?1:0);
+  const top=(k,n=5)=>D.g.map(g=>({g,v:pstats(g.id)[k]})).filter(x=>x.v).sort((a,b)=>b.v-a.v||a.g.nome.localeCompare(b.g.nome)).slice(0,n);
+  const rank=(L,u)=>{const mx=Math.max(1,...L.map(x=>x.v));return L.map(({g,v})=>`<div class="bar w tap" onclick="openG('${g.id}')"><span>${esc(g.nome)}</span><i style="width:${v/mx*100}%"></i><b>${v}${u||''}</b></div>`).join('')};
+  const sc=top('gol'),as=top('ass'),mi=top('min',5);
+  const nx=nextP(),pros=D.p.filter(p=>!played(p)&&p.data&&p.data>=today()&&p!==nx).sort((a,b)=>a.data.localeCompare(b.data)).slice(0,3);
+  const al=D.al.slice().sort((a,b)=>(b.data||'').localeCompare(a.data||'')),la=al[0];
+  const pres=a=>{const r=D.pa.filter(x=>x.allenamento_id===a.id);return D.g.filter(g=>inRosa(g.id)).length-r.filter(x=>x.stato==='assente'||x.stato==='differenziato').length};
+  const media=D.al.length?Math.round(D.g.filter(g=>inRosa(g.id)).reduce((s,g)=>s+atr(g.id).pc,0)/Math.max(1,D.g.filter(g=>inRosa(g.id)).length)):null;
+  const low=D.al.length?D.g.filter(g=>inRosa(g.id)).map(g=>({g,v:atr(g.id).pc})).sort((a,b)=>a.v-b.v).slice(0,3):[];
+  const k=(v,l,c='')=>`<div class="kpi ${c}"><b>${v}</b><span>${l}</span></div>`;
+  return[['sea',`<div class="card pz pz-sea"><h4>La stagione</h4><div class="kpis">${k(pt,'punti','hl')}${k(P.length,'giocate')}${k(t.V,'vinte','V')}${k(t.N,'pareggi','N')}${k(t.P,'perse','P')}${k(t.gf,'gol fatti')}${k(t.gs,'gol subiti')}${k((d>0?'+':'')+d,'differenza')}</div>
+  <div class="line"><span>Punti a partita</span><b>${P.length?(pt/P.length).toFixed(2).replace('.',','):'-'}</b></div><div class="line"><span>Partite senza gol subiti</span><b>${t.ci}</b></div></div>`],
+  ['ult',`<div class="card pz pz-ult"><div class="line"><h4>Ultimi risultati</h4><button class="b2" onclick="goTo('partite')">Tutte</button></div>${P.slice(-5).reverse().map(p=>`<div class="line tap" onclick="openP('${p.id}')"><span>${esc(vs(p))}<br><small>Giornata ${p.giornata??'-'}${p.data?', '+fmt(p.data):''}</small></span><span class="chip ${res(p)}">${score(p)}</span></div>`).join('')||'<span class="mu">Nessuna partita giocata.</span>'}</div>`],
+  ['and',`<div class="card pz pz-and"><h4>Andamento punti</h4>${lineSVG(cp)}<div class="row" style="margin-top:8px">${P.slice(-10).map(p=>`<span class="chip ${res(p)}" title="${esc(vs(p))} ${score(p)}">${res(p)}</span>`).join('')}</div></div>`],
+  ['mar',`<div class="card pz"><h4>Marcatori</h4>${rank(sc)||'<span class="mu">Ancora nessun gol.</span>'}</div>`],
+  ['ass',`<div class="card pz"><h4>Assist</h4>${rank(as)||'<span class="mu">Ancora nessun assist.</span>'}</div>`],
+  ['min',`<div class="card pz"><h4>Più minuti in campo</h4>${rank(mi,"'")||'<span class="mu">Nessun dato.</span>'}</div>`],
+  ['all',`<div class="card pz pz-all"><div class="line"><h4>Allenamenti</h4><button class="b2" onclick="goTo('allen')">Apri</button></div>${la?`<div class="line"><span>Ultimo, ${fmt(la.data)}</span><b>${pres(la)} presenti</b></div><div class="line"><span>Presenza media della rosa</span><b>${media}%</b></div><h5>Meno presenti</h5>${low.map(({g,v})=>`<div class="bar w tap" onclick="openG('${g.id}')"><span>${esc(g.nome)}</span><i style="width:${v}%"></i><b>${v}%</b></div>`).join('')}`:'<span class="mu">Nessun allenamento registrato.</span>'}</div>`],
+  ['pro',`<div class="card pz pz-pro"><h4>Prossime partite</h4>${pros.map(p=>`<div class="line tap" onclick="openP('${p.id}')"><span>${esc(vs(p))}<br><small>${fmt(p.data)}${p.ora?', ore '+String(p.ora).slice(0,5):''}</small></span><small>G. ${p.giornata??'-'}</small></div>`).join('')||'<span class="mu">Nessun\'altra partita in calendario.</span>'}</div>`]];
+}
+/* Riquadri della panoramica sul PC: ordine e larghezza scelti dall'allenatore ("Sistema la panoramica").
+   Salvati su questo dispositivo (localStorage "panoramica"): {o:[chiavi in ordine], w:{chiave:colonne su 12}}. */
+const PANO_W={next:7,sea:5,ult:5,and:7,mar:4,ass:4,min:4,all:6,pro:6},PANO_S=[4,5,6,7,8,12];
+let panoEdit=false;
+const panoGet=()=>{try{return JSON.parse(localStorage.getItem('panoramica'))||{}}catch(e){return{}}};
+const panoSet=o=>{localStorage.setItem('panoramica',JSON.stringify(o));render()};
+function dash(){
+  const it=[['next',nextCard()],...pano()],c=panoGet(),o=c.o||[],w=c.w||{};
+  const pos=k=>{const i=o.indexOf(k);return i<0?99+it.findIndex(x=>x[0]===k):i};
+  it.sort((a,b)=>pos(a[0])-pos(b[0]));
+  const bar=k=>panoEdit?`<div class="dk-bar"><span class="dk-h" title="Trascina per spostare">⠿</span><button onclick="panoMove('${k}',-1)" title="Sposta prima" aria-label="Sposta prima">◀</button><button onclick="panoMove('${k}',1)" title="Sposta dopo" aria-label="Sposta dopo">▶</button><button onclick="panoWide('${k}')" title="Cambia larghezza">Larghezza ${Math.round((w[k]||PANO_W[k])/12*100)}%</button></div>`:'';
+  return`<div class="dash-h dx"><button class="b2" onclick="panoEdit=!panoEdit;render()">${panoEdit?'Fatto':'Sistema la panoramica'}</button>${panoEdit?`<button class="b2" onclick="localStorage.removeItem('panoramica');render()">Disposizione iniziale</button><small>Trascina i riquadri o usa le frecce. La disposizione resta su questo PC.</small>`:''}</div><div class="dash${panoEdit?' edit':''}">${it.map(([k,h])=>`<div class="dk${k==='next'?'':' pz'}" data-k="${k}" style="--sp:${w[k]||PANO_W[k]}"${panoEdit?' draggable="true" ondragstart="panoDrag(event)" ondragover="event.preventDefault()" ondrop="panoDrop(event)"':''}>${bar(k)}${h}</div>`).join('')}</div>`;
+}
+const panoOrder=()=>[...document.querySelectorAll('.dash>.dk')].map(x=>x.dataset.k);
+function panoMove(k,d){const o=panoOrder(),i=o.indexOf(k),j=i+d;if(j<0||j>=o.length)return;[o[i],o[j]]=[o[j],o[i]];panoSet({...panoGet(),o})}
+function panoWide(k){const c=panoGet(),w=c.w||{},v=w[k]||PANO_W[k];w[k]=PANO_S[(PANO_S.indexOf(v)+1)%PANO_S.length];panoSet({...c,w})}
+function panoDrag(e){e.dataTransfer.setData('text/plain',e.currentTarget.dataset.k);e.dataTransfer.effectAllowed='move'}
+function panoDrop(e){
+  e.preventDefault();const k=e.dataTransfer.getData('text/plain'),t=e.currentTarget.dataset.k;if(!k||k===t)return;
+  const o=panoOrder().filter(x=>x!==k),r=e.currentTarget.getBoundingClientRect(),dopo=e.clientX>r.left+r.width/2;
+  o.splice(o.indexOf(t)+(dopo?1:0),0,k);panoSet({...panoGet(),o});
+}
 function render(){
   if(sig()!==last){const st={tab,cur,curG};last?history.pushState(st,''):history.replaceState(st,'');last=sig()}
-  nav.innerHTML=[['home','Home'],['partite','Partite'],['giocatori','Giocatori']].map(([k,v])=>`<button class="${k===tab?'on':''}" onclick="goTo('${k}')">${v}</button>`).join('');
-  app.innerHTML=(tab==='home'?`<div class="hero"><img src="stemma.png" alt="Stemma U.S. Malo"><div><h1>${TEAM}</h1><span>${SEASON}${RO?', accesso in sola lettura':''}</span></div></div>`:`<div class="top"><button class="b2" onclick="goTo('home')">‹ Home</button><h2>${T[tab][0]}</h2></div>`)+T[tab][1]();
+  // Sul telefono: barra in basso con Home, Partite, Giocatori. Sul PC (desktop.css): menu laterale con tutte le sezioni.
+  const L=[['home','Home','Panoramica'],['partite','Partite'],['giocatori','Giocatori'],['stat','Statistiche'],['rend','Rendimento'],['allen','Allenamenti'],['fatti','Gol fatti'],['subiti','Gol subiti'],['rep','Report e dati']];
+  nav.innerHTML=`<div class="sb-brand dx"><img src="stemma.png" alt=""><div><b>${TEAM}</b><small>${SEASON}</small></div><span class="sb-tema"></span></div>`
+    +L.map(([k,v,d],i)=>`<button class="${k===tab?'on':''}${i>2?' dx':''}" onclick="goTo('${k}')">${ic(k)}<span>${d?`<i class="mo">${v}</i><i class="dx">${d}</i>`:v}</span></button>`).join('')
+    +`<div class="sb-sep dx">Fogli partita</div><a class="dx" href="${CONV}">${ic('conv')}<span>Convocazioni</span></a><a class="dx" href="rapporto.html">${ic('rapp')}<span>Rapporto di gara</span></a><a class="dx" href="rapporto.html#piazzati">${ic('piaz')}<span>Calci piazzati</span></a>`
+    +`<div class="sb-end dx">${RO?'<small>Accesso in sola lettura</small>':''}<button class="b2" onclick="sb.auth.signOut().then(()=>location.reload())">Esci</button></div>`;
+  app.innerHTML=(tab==='home'?`<div class="hero"><img src="stemma.png" alt="Stemma U.S. Malo"><div><h1>${TEAM}</h1><span>${SEASON}${RO?', accesso in sola lettura':''}</span></div></div>`:`<div class="top"><button class="b2" onclick="goTo('home')">‹ Home</button><h2>${T[tab][0]}</h2></div>`)+`<div class="pg pg-${tab}${cur||curG?' sub':''}">${T[tab][1]()}</div>`;
   if(tab==='rep')repSel();const fa=$('#fa');if(fa&&RO){fa.querySelectorAll('input').forEach(i=>i.disabled=true);fa.querySelectorAll('button').forEach(b=>b.remove())}if(fa){fa.onsubmit=saveAll;fa.onchange=e=>{const n=e.target.name||'';if(e.target.checked&&/^(as|di)_/.test(n)){const o=fa.elements[(n[0]==='a'?'di_':'as_')+n.slice(3)];if(o)o.checked=false}}}
 }
 
